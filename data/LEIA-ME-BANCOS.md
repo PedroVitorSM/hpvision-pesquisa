@@ -14,6 +14,10 @@ mkdir -p data/processed
 gunzip -c hpvision.sqlite.gz > data/processed/hpvision.sqlite
 ```
 
+Para conferir o download da versão 1.0.0, o SHA-256 do `hpvision.sqlite.gz` é
+`8069f241ebc6bad9e29d6574a20273f3301822c2d6fc3778aa817d22cf13ea6b`
+(`sha256sum hpvision.sqlite.gz`).
+
 O banco só tem **números agregados** (por município, ano, sexo, idade e dose) e
 o cadastro público de estabelecimentos do CNES (nome, endereço e localização).
 Na versão do Zenodo, o e-mail e o telefone dos estabelecimentos vêm vazios:

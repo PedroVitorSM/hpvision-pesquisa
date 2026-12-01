@@ -48,7 +48,7 @@ O Zenodo guarda só o código da versão. O banco vai num registro separado.
    com o e-mail e o telefone dos estabelecimentos esvaziados:
    ```bash
    cp data/processed/hpvision.sqlite hpvision.sqlite
-   sqlite3 hpvision.sqlite "UPDATE estabelecimento SET email=NULL, telefone=NULL; VACUUM;"
+   sqlite3 hpvision.sqlite "UPDATE estabelecimento SET email=NULL, telefone=NULL; UPDATE unidade_cadastro SET telefone=NULL; VACUUM;"
    gzip hpvision.sqlite
    ```
 2. zenodo.org → **New upload**.

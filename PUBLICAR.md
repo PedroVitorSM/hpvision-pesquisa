@@ -44,7 +44,13 @@ O Zenodo dá **dois** DOIs:
 
 O Zenodo guarda só o código da versão. O banco vai num registro separado.
 
-1. Gere o `hpvision.sqlite.gz` (126 MB) com `gzip -k data/processed/hpvision.sqlite`.
+1. Gere o `hpvision.sqlite.gz` (126 MB) a partir de uma **cópia** do banco,
+   com o e-mail e o telefone dos estabelecimentos esvaziados:
+   ```bash
+   cp data/processed/hpvision.sqlite hpvision.sqlite
+   sqlite3 hpvision.sqlite "UPDATE estabelecimento SET email=NULL, telefone=NULL; VACUUM;"
+   gzip hpvision.sqlite
+   ```
 2. zenodo.org → **New upload**.
 3. Arraste o `hpvision.sqlite.gz`.
 4. Preencha:
@@ -53,7 +59,7 @@ O Zenodo guarda só o código da versão. O banco vai num registro separado.
    - **Creators:** os mesmos autores, na mesma ordem
    - **Description:** o que tem no banco (números agregados por município,
      ano, sexo, idade e dose, de 2014 a 2026, com 2026 até setembro; cadastro
-     público do CNES, com o contato que cada estabelecimento declara; nenhum
+     público do CNES, sem e-mail e telefone dos estabelecimentos; nenhum
      dado de paciente)
      e as fontes (OpenDataSUS, TabNet/DATASUS, IBGE, CNES)
    - **License:** Creative Commons Attribution 4.0 International

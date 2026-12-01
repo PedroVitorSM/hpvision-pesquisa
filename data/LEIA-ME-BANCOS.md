@@ -15,9 +15,10 @@ gunzip -c hpvision.sqlite.gz > data/processed/hpvision.sqlite
 ```
 
 O banco só tem **números agregados** (por município, ano, sexo, idade e dose) e
-o cadastro público de estabelecimentos do CNES, com o endereço, o telefone e o
-e-mail que cada estabelecimento declara lá. Não tem dado de paciente: nem nome,
-nem CPF, nem Cartão SUS. A série vai de 2014 a 2026, com 2026 até setembro.
+o cadastro público de estabelecimentos do CNES (nome, endereço e localização).
+Na versão do Zenodo, o e-mail e o telefone dos estabelecimentos vêm vazios:
+quem precisar deles encontra no próprio CNES. Não tem dado de paciente: nem
+nome, nem CPF, nem Cartão SUS. A série vai de 2014 a 2026, com 2026 até setembro.
 
 Desde 16/11/2026 o banco não traz a tabela `doses_doenca_ano` (14 milhões de
 linhas): as outras doenças vêm dos resumos `dda_*`

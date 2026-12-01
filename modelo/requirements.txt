@@ -1,0 +1,4 @@
+# Fixadas: o serviço devolve `versao_modelo` para o resultado ser reproduzível,
+# e reprodutibilidade que depende de dependência flutuante não é reprodutível.
+fastapi==0.115.6
+uvicorn[standard]==0.34.0

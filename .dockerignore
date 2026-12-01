@@ -1,0 +1,16 @@
+# Contexto de build: o app é compilado do host e copiado diretamente; a landing preserva o bundle publicado.
+
+node_modules
+**/node_modules
+frontend/landing/dist
+frontend/landing/src
+frontend/graphify-out
+data
+backend/dist
+.git
+pgdata
+*.log
+.env
+.env.*
+!.env.example
+!frontend/.env.production

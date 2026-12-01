@@ -1,0 +1,83 @@
+{
+  "resumo": {
+    "verificadoEm": "2026-10-29T13:02:47.447Z",
+    "total": 8,
+    "ok": 6,
+    "falharam": 0,
+    "semLink": 2
+  },
+  "resultados": [
+    {
+      "base": "rnds",
+      "link": "https://dadosabertos.saude.gov.br/dataset/doses-aplicadas-pelo-programa-de-nacional-de-imunizacoes-pni-2025",
+      "estado": "ok",
+      "http": 200,
+      "enderecoFinal": "https://dadosabertos.saude.gov.br/dataset/doses-aplicadas-pelo-programa-de-nacional-de-imunizacoes-pni-2025",
+      "erro": null,
+      "verificadoEm": "2026-10-29T13:02:45.086Z"
+    },
+    {
+      "base": "tabnetDoses",
+      "link": "http://tabnet.datasus.gov.br/cgi/dhdat.exe?bd_pni/dpnibr.def",
+      "estado": "ok",
+      "http": 200,
+      "enderecoFinal": "http://tabnet.datasus.gov.br/cgi/dhdat.exe?bd_pni/dpnibr.def",
+      "erro": null,
+      "verificadoEm": "2026-10-29T13:02:45.399Z"
+    },
+    {
+      "base": "tabnetCobertura",
+      "link": "http://tabnet.datasus.gov.br/cgi/dhdat.exe?bd_pni/cpnibr.def",
+      "estado": "ok",
+      "http": 200,
+      "enderecoFinal": "http://tabnet.datasus.gov.br/cgi/dhdat.exe?bd_pni/cpnibr.def",
+      "erro": null,
+      "verificadoEm": "2026-10-29T13:02:46.132Z"
+    },
+    {
+      "base": "sidraCenso",
+      "link": "https://sidra.ibge.gov.br/tabela/9514",
+      "estado": "ok",
+      "http": 200,
+      "enderecoFinal": "https://sidra.ibge.gov.br/tabela/9514",
+      "erro": null,
+      "verificadoEm": "2026-10-29T13:02:47.186Z"
+    },
+    {
+      "base": "sidraTotal",
+      "link": "https://sidra.ibge.gov.br/tabela/4714",
+      "estado": "ok",
+      "http": 200,
+      "enderecoFinal": "https://sidra.ibge.gov.br/tabela/4714",
+      "erro": null,
+      "verificadoEm": "2026-10-29T13:02:47.288Z"
+    },
+    {
+      "base": "malhas",
+      "link": "https://servicodados.ibge.gov.br/api/docs/malhas?versao=3",
+      "estado": "ok",
+      "http": 200,
+      "enderecoFinal": "https://servicodados.ibge.gov.br/api/docs/malhas?versao=3",
+      "erro": null,
+      "verificadoEm": "2026-10-29T13:02:47.342Z"
+    },
+    {
+      "base": "painelMs",
+      "link": null,
+      "estado": "sem-link",
+      "http": null,
+      "enderecoFinal": null,
+      "erro": null,
+      "verificadoEm": "2026-10-29T13:02:47.447Z"
+    },
+    {
+      "base": "proprio",
+      "link": null,
+      "estado": "sem-link",
+      "http": null,
+      "enderecoFinal": null,
+      "erro": null,
+      "verificadoEm": "2026-10-29T13:02:47.447Z"
+    }
+  ]
+}

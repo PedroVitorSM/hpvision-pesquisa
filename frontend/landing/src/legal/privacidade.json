@@ -1,0 +1,58 @@
+{
+ "titulo": "Política de privacidade",
+ "cabecalho": [
+  "Documento em vigor desde 17 de novembro de 2026",
+  "Quais dados o HPVISION guarda, por que guarda, por quanto tempo e o que você pode exigir a respeito."
+ ],
+ "secoes": [
+  {
+   "id": "secao-1",
+   "titulo": "1. Controlador"
+  },
+  {
+   "id": "secao-2",
+   "titulo": "2. Que dados são tratados"
+  },
+  {
+   "id": "secao-3",
+   "titulo": "3. Para que são usados, e com que base legal"
+  },
+  {
+   "id": "secao-4",
+   "titulo": "4. Com quem os dados são compartilhados"
+  },
+  {
+   "id": "secao-5",
+   "titulo": "5. Por quanto tempo"
+  },
+  {
+   "id": "secao-6",
+   "titulo": "6. Segurança"
+  },
+  {
+   "id": "secao-7",
+   "titulo": "7. Seus direitos"
+  },
+  {
+   "id": "secao-8",
+   "titulo": "8. Excluir a sua conta"
+  },
+  {
+   "id": "secao-9",
+   "titulo": "9. Crianças e adolescentes"
+  },
+  {
+   "id": "secao-10",
+   "titulo": "10. Cookies e armazenamento local"
+  },
+  {
+   "id": "secao-11",
+   "titulo": "11. Alterações"
+  }
+ ],
+ "html": "<section id=\"secao-1\"><h2>1. Controlador</h2><p>O controlador dos dados pessoais tratados nesta plataforma é <mark class=\"preencher\">[a preencher: razão social, CNPJ e endereço]</mark>. Encarregado pelo tratamento de dados pessoais (DPO): <mark class=\"preencher\">[a preencher: nome e e-mail do encarregado]</mark>.</p></section><section id=\"secao-2\"><h2>2. Que dados são tratados</h2><p>A lista abaixo corresponde ao que o sistema efetivamente grava, e não a um rol genérico de possibilidades:</p><ul><li><strong>Cadastro:</strong> nome, e-mail, instituição informada, perfil de acesso e situação da conta. A senha é guardada apenas como hash (bcrypt) — em nenhum momento em texto legível.</li><li><strong>Confirmação de e-mail e recuperação de senha:</strong> códigos de uso único, guardados como hash, com prazo de validade, contagem de tentativas e data de uso.</li><li><strong>Preferências:</strong> tema, densidade, tela inicial e quais alertas você quer receber.</li><li><strong>Navegadores liberados:</strong> para saber se um navegador já foi confirmado por código de e-mail, o site gera um identificador aleatório e o guarda no próprio navegador. No servidor fica só o hash desse identificador (nunca ele em claro), um rótulo como “Chrome no Windows”, o endereço IP e as datas de liberação e de último uso. Você vê e remove cada um em Perfil.</li><li><strong>Foto de perfil e logo da instituição (opcionais):</strong> só se você enviar; ficam guardadas na sua conta.</li><li><strong>Conversas com o Assistente:</strong> as perguntas que você escreve, as respostas geradas e o recorte de tela anexado à pergunta.</li><li><strong>Registros de auditoria:</strong> entrada, saída, tentativa de entrada malsucedida, solicitação de acesso, alteração de perfil, mudança de situação de alerta e ações administrativas — cada um com data, endereço IP e identificação do navegador.</li></ul><p>Os indicadores exibidos são agregados por município. A plataforma não guarda dado de saúde de nenhuma pessoa identificada.</p></section><section id=\"secao-3\"><h2>3. Para que são usados, e com que base legal</h2><ul><li><strong>Autenticar e controlar acesso</strong> — execução do contrato de uso da plataforma. Sem esses dados não há como distinguir quem entrou nem que perfil aplicar.</li><li><strong>Confirmar titularidade do e-mail</strong> — execução do contrato e segurança da conta.</li><li><strong>Registrar auditoria</strong> — legítimo interesse na segurança da informação. Uma plataforma com perfis de permissão que não registra quem fez o quê não consegue responder à pergunta mais básica depois de um incidente.</li><li><strong>Guardar preferências e histórico do Assistente</strong> — execução do contrato, para que a plataforma se comporte igual entre sessões e dispositivos.</li></ul></section><section id=\"secao-4\"><h2>4. Com quem os dados são compartilhados</h2><p>Os dados não são vendidos, alugados nem cedidos para fins publicitários. Há operadores que tratam dados em nosso nome:</p><ul><li><strong>Resend (envio de e-mail)</strong> — recebe o endereço de destino e o conteúdo da mensagem, exclusivamente para entregar códigos de confirmação e de recuperação de senha.</li><li><strong>NVIDIA (modelo de linguagem da Nira)</strong> — recebe o texto da pergunta, o texto extraído de anexos e o recorte de tela anexado, para gerar a resposta.</li><li><strong>Provedor de transcrição de voz</strong> (quando o ditado está ativo no servidor) — recebe o áudio gravado, só para transformá-lo em texto; o áudio não é guardado pelo HPVISION. Não envie informação sensível ou identificável nas perguntas ao Assistente.</li></ul><p>Compartilhamento com autoridade pública ocorre apenas mediante requisição legal.</p></section><section id=\"secao-5\"><h2>5. Por quanto tempo</h2><ul><li>Dados de cadastro e preferências: enquanto a conta existir.</li><li>Códigos de confirmação: expiram em 15 minutos e são invalidados no primeiro uso.</li><li>Conversas com o Assistente: até você excluir a conversa ou a conta.</li><li>Registros de auditoria: seis meses, prazo previsto no art. 15 do Marco Civil da Internet para registros de acesso a aplicações, por serem o instrumento de apuração de incidentes de segurança.</li></ul><p>Encerrada a conta, os dados a ela vinculados são removidos, ressalvados os registros cuja guarda seja exigida por lei.</p></section><section id=\"secao-6\"><h2>6. Segurança</h2><p>O tráfego é cifrado em trânsito (HTTPS). Senhas e códigos são guardados apenas como hash. O acesso a cada função é derivado do perfil e verificado no servidor — a interface não renderizar um item não é, sozinho, o controle de acesso. Códigos de uso único têm prazo, teto de tentativas e intervalo mínimo entre envios.</p><p>Nenhuma medida elimina risco por completo. Havendo incidente de segurança com risco relevante aos titulares, a operadora comunicará os afetados e a autoridade competente nos termos da legislação.</p></section><section id=\"secao-7\"><h2>7. Seus direitos</h2><p>Nos termos da Lei Geral de Proteção de Dados (Lei 13.709/2018), você pode solicitar confirmação de tratamento, acesso, correção, anonimização, portabilidade, eliminação, informação sobre compartilhamentos e revisão de decisões automatizadas, além de revogar consentimento quando esta for a base legal aplicável.</p><p>Parte disso já está na própria plataforma: dados de perfil e preferências são editáveis em Perfil e Configurações. Para os demais pedidos, escreva para <mark class=\"preencher\">[a preencher: e-mail do encarregado]</mark>.</p></section><section id=\"secao-8\"><h2>8. Excluir a sua conta</h2><p>Você pode excluir a conta quando quiser, sem precisar de e-mail ou de intermediário. Entre no site, abra Perfil e use Excluir minha conta, confirmando com a senha. Há instruções em <a href=\"/excluir-conta\">Excluir conta</a>.</p><p>A exclusão apaga a conta, as conversas com a Nira, as preferências e os navegadores liberados. O que você registrou para o município (contatos, ações de campo e metas) permanece, sem o seu nome, por ser dado do município. Cópias de segurança do servidor são sobrescritas em até 14 dias. O último administrador ativo não pode se excluir; passe o cargo antes. Não conseguindo acessar a conta, use o contato do encarregado na seção 7.</p></section><section id=\"secao-9\"><h2>9. Crianças e adolescentes</h2><p>O HPVISION não é direcionado a crianças e a conta é só para profissionais e pesquisadores adultos. Os números de cobertura são agregados por território.</p></section>\n<section id=\"secao-10\"><h2>10. Cookies e armazenamento local</h2><p>A plataforma <strong>não usa cookies de rastreamento nem publicidade</strong>. O navegador guarda localmente apenas o necessário para o funcionamento: o token da sessão, suas preferências de interface e o identificador do navegador liberado (seção 2). Limpar esse armazenamento encerra a sessão.</p></section><section id=\"secao-11\"><h2>11. Alterações</h2><p>Mudanças nesta política passam a valer na data de vigência indicada no topo da página. Alterações relevantes serão comunicadas pelos canais de contato da plataforma.</p></section>",
+ "links": [
+  "/termos",
+  "/excluir-conta"
+ ]
+}

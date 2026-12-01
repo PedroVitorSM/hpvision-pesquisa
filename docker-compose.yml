@@ -1,0 +1,179 @@
+# A fundação do HPVISION: Postgres (contas e histórico) + backend Node (que
+# fala com a API do Claude pela Íris) + a API científica e o modelo.
+#
+# Uso: `docker compose up --build` na raiz do projeto. O frontend continua
+# rodando no Vite; para usá-lo com o backend real, iniciar com
+# `VITE_ENABLE_MOCKS=false VITE_API_URL=http://localhost:3000/api` no fluxo de
+# produção — o Assistente, porém, aponta para o backend por uma variável própria
+# (`VITE_ASSISTANT_API_URL`), então os mocks das demais telas seguem intactos.
+
+# O nome do projeto e FIXO, e nao herdado do nome da pasta.
+#
+# Sem esta linha, o Compose batiza tudo com o nome do diretorio — e os volumes
+# junto. Em 14/09/2026 a pasta do app saiu de `HPVISION/` para `app/` e o
+# `docker compose up` criou `app_pgdata` vazio ao lado de `hpvision_pgdata`:
+# o banco de contas continuava no disco, intacto, e a aplicacao subia sem
+# nenhuma conta dentro. Sem erro, sem aviso — so um login que nao existe mais.
+#
+# Com `name`, mover, renomear ou clonar a pasta deixa de mexer em onde os dados
+# moram.
+name: hpvision
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: hpvision
+      POSTGRES_PASSWORD: hpvision
+      POSTGRES_DB: hpvision
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      # 5432 do host já é usada por um Postgres local — a rede interna segue 5432.
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hpvision -d hpvision"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # Os outros seis servicos ja tinham esta linha; o postgres nao, e era
+    # omissao, nao decisao.
+    #
+    # O efeito aparecia so no boot da maquina: os seis voltavam sozinhos, o
+    # banco nao, e o backend entrava em laco com `ENOTFOUND postgres`. Na tela
+    # isso le como "autenticacao indisponivel" — um erro de login, que manda
+    # quem esta depurando para o lugar errado. Custou uma hora em 10/09/2026.
+    restart: "no"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      PORT: 3001
+      DATABASE_URL: postgres://hpvision:hpvision@postgres:5432/hpvision
+      JWT_SECRET: ${JWT_SECRET:-hpvision-dev-secret}
+      # Íris pela API do Claude. Sem chave, ela responde com o resumo automático.
+      # Motor da Nira: NVIDIA (NIM). Sem a chave a Nira diz que não tem motor.
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+      NVIDIA_MODEL: ${NVIDIA_MODEL:-mistralai/mistral-large-4-1t-a52b}
+      # Em dev quem separa cientifico de operacional e o proxy do Vite; isto
+      # existe para o MESMO caminho de producao ser exercitavel aqui, batendo
+      # direto na :3001.
+      API_DADOS_URL: http://api:3000
+      APP_URL: ${APP_URL:-https://hpvision.vercel.app}
+      # Entrar com Google: as três vêm do .env local (não vai para o git).
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_BASE: ${GOOGLE_REDIRECT_BASE:-http://localhost:3001}
+      # E-mails (separados por vírgula) que entram sem código de navegador novo (enquanto o site não envia e-mail). Lista mínima.
+      CONTAS_REVISAO: ${CONTAS_REVISAO:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3001,http://localhost:5192}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      # Ditado por voz retirado (15/11/2026): sem TRANSCRICAO_CHAVE o backend não
+      # desenha o microfone da Nira.
+      EMAIL_REMETENTE: ${EMAIL_REMETENTE:-HPVISION <onboarding@resend.dev>}
+    volumes:
+      # Arquivos enviados sobrevivem a rebuild — a imagem é descartável, o
+      # conteúdo do usuário não.
+      - uploads:/dados/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3001:3001"
+    restart: "no"
+
+  # O serviço de inferência — a Fase 4.
+  #
+  # Sem porta publicada: quem fala com ele é a `api`, pela rede do compose. Ele
+  # não tem autenticação própria de propósito — ela acontece um nível acima, em
+  # `POST /predicoes`, que exige Bearer válido antes de encaminhar. Publicar
+  # esta porta puraria essa camada.
+  modelo:
+    build: ./modelo
+    volumes:
+      - ./data:/data:ro
+    environment:
+      DB_PATH: /data/processed/hpvision.sqlite
+    restart: "no"
+
+  # A API cientifica: o snapshot epidemiologico em SQLite, somente leitura.
+  #
+  # Servico, e nao `npm start` no host, por causa de onde o Vite roda. O proxy
+  # do Vite aponta para a `API_DADOS_URL`, e o Vite vive num container — um
+  # `127.0.0.1:3000` ali dentro seria o proprio container, nunca a maquina.
+  # Como servico, o nome `api` resolve pela rede do compose e os dois lados
+  # concordam sem ninguem precisar saber o IP do outro.
+  #
+  # O banco e montado somente leitura (`:ro`): a API nao escreve nele, e o
+  # snapshot de 23 MB e insumo versionado, nao estado de execucao.
+  api:
+    image: node:24-alpine
+    working_dir: /app
+    volumes:
+      - ./api:/app
+      - ./data:/data:ro
+      # Mesmo motivo do frontend: node_modules do host e compilado para o
+      # sistema do host, e este container e Linux.
+      - api-node-modules:/app/node_modules
+    environment:
+      # `0.0.0.0` e obrigatorio aqui, ao contrario do padrao `127.0.0.1` do
+      # .env.example: dentro do container, escutar so no loopback torna a API
+      # inalcancavel pelos outros servicos. Ela continua sem porta publicada.
+      HOST: 0.0.0.0
+      PORT: 3000
+      DB_PATH: /data/processed/hpvision.sqlite
+      # Liga a Fase 4: sem isto, POST /predicoes responde 503.
+      MODELO_URL: http://modelo:8000
+      # O MESMO segredo do backend: e ele quem assina o token que chega aqui em
+      # POST /predicoes. Divergindo, a API recusa todo token com 401 e a Fase 4
+      # fica inalcancavel apesar de estar no ar.
+      JWT_SECRET: ${JWT_SECRET:-hpvision-dev-secret}
+    command: sh -c "[ -d node_modules/express ] || npm ci; exec npm start"
+    restart: "no"
+
+  # O frontend em modo desenvolvimento, com recarga quente — para `docker
+  # compose up -d` bastar, sem um terminal separado rodando npm.
+  #
+  # Nao confundir com o frontend que o `backend` ja serve na :3001: aquele e o
+  # build de producao embutido na imagem, e nao reage a edicao de arquivo. Este
+  # aqui e o Vite de verdade. Os dois convivem; use a :5190 para desenvolver.
+  frontend:
+    # Só com `--profile dev`: sem `frontend/src`, o Vite não compila. O site
+    # sai do `dist` servido pelo backend na :3001 (decisões/002).
+    profiles: ["dev"]
+    image: node:22-alpine
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+      # Volume proprio por cima do bind: o node_modules do host e compilado
+      # para o sistema do host (no Windows, binarios .exe/.node de win32) e o
+      # container e Linux. Sem esta linha, o bind cobriria /app/node_modules
+      # com modulos que nao executam aqui dentro.
+      - frontend-node-modules:/app/node_modules
+    environment:
+      # Bind mount nao propaga evento de arquivo do host para o container —
+      # inotify nao atravessa a fronteira. Sem sondagem, a recarga quente
+      # simplesmente nunca dispara, e a tela fica velha sem dizer por que.
+      VITE_SONDAGEM: "true"
+      # Para onde o proxy do Vite manda as rotas cientificas. O padrao no
+      # vite.config.ts e 127.0.0.1:3000, que aqui dentro seria este container.
+      API_DADOS_URL: http://api:3000
+      # O resto de /api (login, perfil, alertas, admin) vai ao backend.
+      BACKEND_URL: http://backend:3001
+    # `npm ci` so quando falta: reinstalar 318 pacotes a cada `up` custaria uns
+    # 40s por nada. `exec` para o Vite virar PID 1 e receber o SIGTERM do stop.
+    command: sh -c "[ -x node_modules/.bin/vite ] || npm ci; exec npm run dev -- --host 0.0.0.0 --port 5190"
+    ports:
+      - "5190:5190"
+    depends_on:
+      - backend
+      - api
+    restart: "no"
+
+volumes:
+  api-node-modules:
+  frontend-node-modules:
+  pgdata:
+  uploads:

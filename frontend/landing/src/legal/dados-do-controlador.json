@@ -1,0 +1,8 @@
+{
+  "_ajuda": "Preencha e rode: node landing/scripts/gerar-legais.mjs (na pasta frontend/). Campos vazios continuam aparecendo como [a preencher] nas páginas.",
+  "controlador": "",
+  "dpo": "",
+  "dpoEmail": "",
+  "contato": "",
+  "comarca": ""
+}

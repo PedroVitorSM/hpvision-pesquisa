@@ -1,0 +1,719 @@
+openapi: 3.0.3
+
+info:
+  title: API de Cobertura Vacinal HPV — São Paulo
+  description: >
+    Serve dados de cobertura vacinal de HPV por município de São Paulo (2014-2022)
+    e, quando disponível, previsões de cobertura futura. Fonte primária dos dados:
+    TabNet/PNI (DATASUS) para doses aplicadas, IBGE para população-alvo. Ver
+    /metadados/fontes para proveniência completa de cada resposta.
+
+    Cobertura é calculada por COORTE DE NASCIMENTO (soma de todas as doses que uma
+    geração já tomou, até o ano de referência), não por ano civil de aplicação —
+    ver seção 7.1 de CONTEXTO-PROJETO.md. A margem de erro estimada do cálculo é de
+    5 a 15 pontos percentuais (ver `margem_erro_estimada_pp` nas respostas), porque
+    o dado exato por município×idade não está disponível na fonte — usa-se alocação
+    por proporção etária estadual. Isso é uma limitação conhecida e documentada, não
+    um bug.
+  version: "0.2.0"
+  contact:
+    name: Equipe do projeto — Sistema Preditivo de Cobertura Vacinal HPV
+
+servers:
+  - url: https://api.exemplo.org/v1
+    description: Produção (placeholder — trocar quando o deploy existir)
+  - url: http://localhost:3000/v1
+    description: Desenvolvimento local
+
+# `/health` e `/metrics` também respondem na RAIZ (sem o /v1), porque
+# orquestrador e scraper de métricas não devem precisar saber a versão da API.
+
+tags:
+  - name: cobertura
+    description: Consulta de cobertura vacinal por município
+  - name: mapa
+    description: Dados geográficos para visualização
+  - name: predicoes
+    description: Previsões do modelo (proxy autenticado para o serviço FastAPI)
+  - name: metadados
+    description: Proveniência e versionamento dos dados
+  - name: sistema
+    description: Health check e métricas operacionais
+
+paths:
+  /municipios/{codIbge}/cobertura:
+    get:
+      tags: [cobertura]
+      summary: Cobertura vacinal de HPV de um município, num ano de referência
+      parameters:
+        - $ref: '#/components/parameters/CodIbgePath'
+        - name: ano
+          in: query
+          required: true
+          description: Ano de referência (a cobertura acumula doses até este ano)
+          schema:
+            type: integer
+            minimum: 2014
+            maximum: 2022
+          example: 2022
+        - name: sexo
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/Sexo'
+        - name: detalhar_por_idade
+          in: query
+          required: false
+          description: Se true, inclui o detalhamento de cobertura por coorte (9 a 14 anos individualmente)
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Cobertura calculada com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cobertura'
+              example:
+                municipio: { codIbge: 3516200, nome: "Franca", uf: "SP" }
+                ano_referencia: 2022
+                sexo: "F"
+                doses_acumuladas_estimadas: 8665.71
+                populacao_alvo: 12456
+                cobertura_percentual: 69.57
+                meta_percentual: 90.0
+                fonte: "TABNET"
+                regime: "DUAS_DOSES"
+                metodo_calculo: "ALOCACAO_PROPORCAO_ESTADUAL_1A_DOSE"
+                margem_erro_estimada_pp: null
+                porte: "GRANDE"
+                qualidade_registro:
+                  razao_registro: 0.76
+                  classificacao: "SEM_EVIDENCIA"
+                  entrada_de_nao_residentes: false
+                extraido_em: "2026-08-13"
+        '404':
+          description: >
+            Município inexistente (`MUNICIPIO_NAO_ENCONTRADO`) ou recorte sem
+            dado calculado (`DADO_INDISPONIVEL`) — ver os dois exemplos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              examples:
+                municipio_inexistente:
+                  value:
+                    message: "Município 9999999 não encontrado"
+                    code: "MUNICIPIO_NAO_ENCONTRADO"
+                sem_dado_no_recorte:
+                  summary: Masculino antes de 2017 — ausência de dado NÃO é cobertura zero
+                  value:
+                    message: "Não há cobertura masculina para 2015: na fonte (TabNet, código 94) a vacinação masculina do público-alvo só começa em 2017. Ausência de dado não é cobertura zero."
+                    code: "DADO_INDISPONIVEL"
+        '422':
+          $ref: '#/components/responses/ParametroInvalido'
+
+  /cobertura:
+    get:
+      tags: [cobertura]
+      summary: Cobertura vacinal de todos os municípios de uma UF, num ano (para ranking/filtro)
+      parameters:
+        - name: uf
+          in: query
+          required: true
+          schema:
+            type: string
+            description: Sigla de qualquer das 27 UFs; sigla inexistente é 422
+          description: >
+            A base tem os 5.571 municípios do país, com população do Censo. UF sem
+            dose no ano não é recusada: a resposta vem vazia com o motivo.
+        - name: ano
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 2014
+            maximum: 2022
+        - name: sexo
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Sexo'
+          description: Se omitido, retorna os dois sexos
+        - name: faixa_etaria
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["9-14"]
+            default: "9-14"
+        - name: abaixo_da_meta
+          in: query
+          required: false
+          description: Se true, retorna só municípios com cobertura abaixo de 90%
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Lista de cobertura por município
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  uf:
+                    type: string
+                    description: A UF pedida — `resultados` traz só os municípios dela
+                  ano_referencia:
+                    type: integer
+                  faixa_etaria:
+                    type: string
+                  sexo:
+                    description: Presente só se o filtro foi aplicado
+                    $ref: '#/components/schemas/Sexo'
+                  total_municipios:
+                    type: integer
+                    description: >
+                      Municípios distintos. Sem filtro de sexo, `resultados` tem
+                      o DOBRO deste número (uma linha por sexo).
+                  aviso_ranking:
+                    type: string
+                    description: >
+                      Texto fixo lembrando que municípios com
+                      `qualidade_registro.entrada_de_nao_residentes = true`
+                      aparecem inflados e ocupam o topo de um ranking ingênuo.
+                  resultados:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Cobertura'
+        '422':
+          $ref: '#/components/responses/ParametroInvalido'
+
+  /municipios/{codIbge}/serie-historica:
+    get:
+      tags: [cobertura]
+      summary: Série histórica de cobertura de um município
+      parameters:
+        - $ref: '#/components/parameters/CodIbgePath'
+        - name: inicio
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 2014
+        - name: fim
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 2022
+        - name: sexo
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/Sexo'
+        - name: idade_de_referencia
+          in: query
+          required: false
+          description: >
+            Idade em que TODAS as coortes são medidas na série `por_coorte_idade_fixa`.
+            Mudar isto muda quantas coortes ficam completas.
+          schema:
+            type: integer
+            minimum: 9
+            maximum: 14
+            default: 14
+      responses:
+        '200':
+          description: >
+            Três séries distintas, NUNCA uma só. "Evolução da vacinação" tem três
+            leituras que dão gráficos diferentes e conclusões opostas; devolver
+            apenas uma esconde do consumidor qual pergunta está sendo respondida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SerieHistorica'
+        '404':
+          $ref: '#/components/responses/MunicipioNaoEncontrado'
+        '422':
+          $ref: '#/components/responses/ParametroInvalido'
+
+  /mapa/risco:
+    get:
+      tags: [mapa]
+      summary: Mapa de cobertura/risco por município, em GeoJSON
+      parameters:
+        - name: uf
+          in: query
+          required: true
+          schema:
+            type: string
+            description: Sigla de qualquer das 27 UFs; sigla inexistente é 422
+        - name: ano
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 2014
+            maximum: 2022
+        - name: sexo
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Sexo'
+      responses:
+        '200':
+          description: FeatureCollection GeoJSON — cada feature é um município com a cobertura como propriedade
+          content:
+            application/geo+json:
+              schema:
+                type: object
+                properties:
+                  type:
+                    type: string
+                    enum: ["FeatureCollection"]
+                  metadados:
+                    type: object
+                    description: >
+                      Recorte que gerou o mapa. `sexo_explicito: false` avisa que
+                      o consumidor NÃO pediu sexo e está vendo o padrão (F) — sem
+                      isso, um mapa de cobertura feminina passa por mapa do
+                      município inteiro.
+                    properties:
+                      uf: { type: string }
+                      ano_referencia: { type: integer }
+                      sexo: { $ref: '#/components/schemas/Sexo' }
+                      sexo_explicito: { type: boolean }
+                      faixa_etaria: { type: string }
+                      meta_percentual: { type: number }
+                      total_municipios: { type: integer }
+                      fonte: { type: string }
+                      aviso: { type: string }
+                  features:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        type: { type: string, enum: ["Feature"] }
+                        geometry: { type: object, description: "Polygon/MultiPolygon (fonte: malha municipal IBGE)" }
+                        properties:
+                          type: object
+                          properties:
+                            cod_ibge: { type: integer }
+                            nome: { type: string }
+                            sexo: { $ref: '#/components/schemas/Sexo' }
+                            ano_referencia: { type: integer }
+                            cobertura_percentual:
+                              type: number
+                              description: PODE passar de 100. Não truncar ao definir a escala de cor.
+                            abaixo_da_meta: { type: boolean }
+                            porte: { type: string }
+                            classificacao_registro:
+                              type: string
+                              nullable: true
+                              enum: ["ENTRADA_DE_FORA", "SEM_EVIDENCIA"]
+                            fonte: { type: string }
+        '404':
+          $ref: '#/components/responses/DadoIndisponivel'
+        '422':
+          $ref: '#/components/responses/ParametroInvalido'
+
+  /predicoes:
+    post:
+      tags: [predicoes]
+      summary: Previsão de cobertura futura para um município (proxy autenticado para o serviço FastAPI)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [codIbge, ano_alvo, sexo]
+              properties:
+                codIbge: { type: integer, example: 3516200 }
+                ano_alvo: { type: integer, example: 2023 }
+                sexo: { $ref: '#/components/schemas/Sexo' }
+      responses:
+        '200':
+          description: Previsão calculada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Predicao'
+        '401':
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          $ref: '#/components/responses/MunicipioNaoEncontrado'
+        '422':
+          $ref: '#/components/responses/ParametroInvalido'
+        '503':
+          description: Serviço de inferência (FastAPI) indisponível
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              example:
+                message: "Serviço de predição temporariamente indisponível"
+                code: "MODELO_INDISPONIVEL"
+
+  /metadados/fontes:
+    get:
+      tags: [metadados]
+      summary: Proveniência dos dados — obrigatório para reprodutibilidade científica
+      responses:
+        '200':
+          description: Metadados de todas as fontes usadas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  fontes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        nome: { type: string, example: "TABNET" }
+                        descricao: { type: string }
+                        url_origem: { type: string }
+                        periodo_coberto: { type: string, example: "2014-2022" }
+                        extraido_em: { type: string, format: date }
+                        limitacoes:
+                          type: array
+                          items: { type: string }
+                  metodologia:
+                    type: object
+                    properties:
+                      calculo: { type: string }
+                      margem_erro_municipal_pp:
+                        type: number
+                        nullable: true
+                        description: null até o Gate 2 ser coletado — ver `margem_erro_municipal_motivo`
+                      margem_erro_municipal_motivo: { type: string }
+                      cobertura_acima_de_100: { type: string }
+                      reproducao:
+                        type: array
+                        description: Comandos que reconstroem toda a base do zero
+                        items: { type: string }
+
+  /health:
+    get:
+      tags: [sistema]
+      summary: Health check
+      responses:
+        '200':
+          description: API operacional
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: ["ok"] }
+                  banco: { type: string, enum: ["ok", "indisponivel"] }
+
+  /metrics:
+    get:
+      tags: [sistema]
+      summary: Métricas operacionais (formato Prometheus)
+      responses:
+        '200':
+          description: Métricas em texto plano
+          content:
+            text/plain:
+              schema:
+                type: string
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    CodIbgePath:
+      name: codIbge
+      in: path
+      required: true
+      description: Código IBGE do município, 7 dígitos
+      schema:
+        type: integer
+        example: 3516200
+
+  responses:
+    MunicipioNaoEncontrado:
+      description: Município não existe ou está fora do escopo do projeto (só SP)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            message: "Município 9999999 não encontrado"
+            code: "MUNICIPIO_NAO_ENCONTRADO"
+    ParametroInvalido:
+      description: Parâmetro ausente ou fora do intervalo válido
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            message: "Parâmetro 'ano' deve estar entre 2014 e 2022"
+            code: "PARAMETRO_INVALIDO"
+    DadoIndisponivel:
+      description: >
+        O recorte é válido como pergunta, mas não existe como dado calculado.
+        Devolver 200 com zero aqui seria a falha silenciosa que este projeto
+        combate: um número plausível e errado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+          example:
+            message: "Não há cobertura calculada para 2015, sexo M"
+            code: "DADO_INDISPONIVEL"
+
+  schemas:
+    Sexo:
+      type: string
+      enum: ["F", "M"]
+      description: "F = feminino, M = masculino. Não existe 'ambos' como valor único — a vacinação é registrada e contabilizada separadamente por sexo (ver seção 5.1 do contexto)."
+
+    Municipio:
+      type: object
+      properties:
+        codIbge: { type: integer, example: 3516200 }
+        nome: { type: string, example: "Franca" }
+        uf: { type: string, example: "SP" }
+
+    Cobertura:
+      type: object
+      description: >
+        cobertura_percentual PODE passar de 100 — não truncar no frontend.
+        doses_acumuladas_estimadas é o acumulado por coorte de nascimento até
+        ano_referencia, não as doses aplicadas só naquele ano civil (ver seção
+        7.1 do CONTEXTO-PROJETO.md).
+      properties:
+        municipio:
+          $ref: '#/components/schemas/Municipio'
+        ano_referencia: { type: integer, example: 2022 }
+        sexo:
+          $ref: '#/components/schemas/Sexo'
+        doses_acumuladas_estimadas: { type: number, example: 8666 }
+        populacao_alvo: { type: number, example: 12456 }
+        cobertura_percentual: { type: number, example: 69.57 }
+        meta_percentual: { type: number, example: 90.0 }
+        fonte:
+          type: string
+          enum: ["TABNET", "RNDS"]
+        regime:
+          type: string
+          description: >
+            Esquema vacinal vigente para aquela coorte. `INTRODUCAO` é o
+            feminino de 2014-2016, quando o calendário ainda previa três doses —
+            valor real na base, não um placeholder.
+          enum: ["INTRODUCAO", "DUAS_DOSES", "DOSE_UNICA"]
+        metodo_calculo:
+          type: string
+          description: Identifica a fórmula usada — necessário porque não há dado exato por município×idade na fonte
+          enum:
+            - "ALOCACAO_PROPORCAO_ESTADUAL_1A_DOSE"
+        margem_erro_estimada_pp:
+          type: number
+          description: >
+            Margem de erro estimada em pontos percentuais. ATENÇÃO: validada
+            apenas no nível ESTADUAL (2,15pp masculino / 5,62pp feminino, medido
+            em 12 coortes contra o painel oficial). No nível municipal o erro é
+            desconhecido — ver docs/correcao-validacao-2026-08-20.md.
+          nullable: true
+          example: null
+        porte:
+          type: string
+          description: >
+            Faixa de tamanho do município. Serve de proxy de confiabilidade: a
+            alocação por proporção etária estadual é mais frágil quanto menor o
+            município.
+          enum: ["MUITO_PEQUENO", "PEQUENO", "MEDIO", "GRANDE", "MUITO_GRANDE"]
+        qualidade_registro:
+          type: object
+          nullable: true
+          description: >
+            Razão entre 1ªs doses registradas e pessoas que passaram pela janela
+            9-14. Como ninguém toma DUAS primeiras doses, razão bem acima de 1
+            PROVA dose aplicada em não residente (a dose é contada onde foi
+            aplicada, não onde a pessoa mora). O contrário não vale: razão baixa
+            não prova nada, porque saída para outro município é indistinguível de
+            baixa vacinação. Por isso a classificação é assimétrica.
+          properties:
+            razao_registro: { type: number, example: 0.76 }
+            classificacao:
+              type: string
+              enum: ["ENTRADA_DE_FORA", "SEM_EVIDENCIA"]
+            entrada_de_nao_residentes:
+              type: boolean
+              description: Atalho para classificacao == "ENTRADA_DE_FORA"
+        detalhamento_por_idade:
+          type: array
+          description: Presente só se detalhar_por_idade=true na requisição
+          items:
+            type: object
+            properties:
+              idade: { type: integer }
+              ano_nascimento: { type: integer }
+              doses_acumuladas_estimadas: { type: number }
+              populacao_alvo: { type: number }
+              cobertura_percentual: { type: number }
+        extraido_em: { type: string, format: date }
+
+    SerieHistorica:
+      type: object
+      description: >
+        As três leituras de "evolução". Consumidor deve escolher conscientemente:
+          - por_coorte_idade_fixa  → ÚNICA comparável ao longo do tempo. Gráfico principal.
+          - indicador_oficial      → o que o painel do Ministério mostra. Mistura
+            censura à direita com mudança real: uma queda aqui NÃO prova piora de
+            política, pode ser só coorte com menos tempo de oportunidade.
+          - doses_por_ano          → atividade operacional. NÃO é cobertura, não
+            comparar com a meta de 90%.
+      properties:
+        municipio:
+          $ref: '#/components/schemas/Municipio'
+        sexo:
+          $ref: '#/components/schemas/Sexo'
+        janela:
+          type: object
+          properties:
+            inicio: { type: integer, example: 2014 }
+            fim: { type: integer, example: 2022 }
+        meta_percentual: { type: number, example: 90.0 }
+        por_coorte_idade_fixa:
+          type: object
+          description: Cobertura que cada coorte atingiu ao completar a mesma idade — comparável entre coortes
+          properties:
+            idade_de_referencia:
+              type: integer
+              description: Idade em que cada coorte é medida (ex.- 14)
+              example: 14
+            comparaveis:
+              type: integer
+              description: >
+                Quantos pontos da série são de fato comparáveis entre si —
+                `completa` E `janela_observada_completa`. Numa janela de
+                2014-2022 com idade de referência 14, são só QUATRO (coortes de
+                2005 a 2008). Plotar os 14 pontos como se fossem equivalentes
+                produz uma tendência que não existe.
+              example: 4
+            serie:
+              type: array
+              items:
+                type: object
+                properties:
+                  ano_nascimento: { type: integer, example: 2008 }
+                  ano_referencia:
+                    type: integer
+                    description: Ano em que esta coorte foi medida
+                    example: 2022
+                  idade_medida:
+                    type: integer
+                    description: >
+                      Idade real na medição. Igual a `idade_de_referencia`
+                      quando `completa` é true; menor quando a coorte ainda não
+                      chegou lá.
+                    example: 14
+                  cobertura_percentual: { type: number, example: 76.46 }
+                  completa:
+                    type: boolean
+                    description: false se a coorte ainda não atingiu a idade de referência (censura à direita)
+                  anos_de_oportunidade_observados:
+                    type: integer
+                    description: >
+                      CENSURA À ESQUERDA. Quantos dos 6 anos da janela 9-14
+                      desta coorte tiveram a vacina disponível no calendário
+                      (a partir de 2014 no feminino, 2017 no masculino). A
+                      coorte de 2000 fez 9 anos em 2009, quando não havia HPV no
+                      SUS: só 1 dos seus 6 anos conta. Os 0,49% dela não são
+                      "quase ninguém se vacinou".
+                    example: 6
+                  anos_de_oportunidade_totais: { type: integer, example: 6 }
+                  janela_observada_completa:
+                    type: boolean
+                    description: true só quando a janela 9-14 inteira caiu dentro do período com vacina disponível
+        indicador_oficial:
+          type: array
+          description: Cobertura acumulada da faixa 9-14 por ano de referência
+          items:
+            type: object
+            properties:
+              ano_referencia: { type: integer, example: 2022 }
+              cobertura_percentual: { type: number, example: 69.57 }
+              doses_acumuladas_estimadas: { type: number, example: 8665.71 }
+              populacao_alvo: { type: number, example: 12456 }
+        doses_por_ano:
+          type: array
+          description: Doses aplicadas no ano civil. Contagem operacional, sem denominador.
+          items:
+            type: object
+            properties:
+              ano: { type: integer, example: 2022 }
+              doses: { type: integer, example: 1553 }
+              fora_do_publico_alvo:
+                type: boolean
+                description: >
+                  true no masculino antes de 2017: o código 94 existe na fonte
+                  nesses anos, mas registra OUTRO público (faixa dominante "27
+                  anos e mais"). O número real vai visível e rotulado — apagá-lo
+                  esconderia a ruptura de série que ele documenta.
+        fonte:
+          type: string
+          enum: ["TABNET", "RNDS"]
+
+    Predicao:
+      type: object
+      properties:
+        municipio:
+          $ref: '#/components/schemas/Municipio'
+        ano_alvo: { type: integer }
+        sexo:
+          $ref: '#/components/schemas/Sexo'
+        predicao_percentual: { type: number }
+        intervalo_confianca:
+          type: array
+          items: { type: number }
+          minItems: 2
+          maxItems: 2
+        versao_modelo: { type: string, example: "v0.3" }
+        features_usadas:
+          type: array
+          items: { type: string }
+
+    Erro:
+      type: object
+      description: >
+        Formato único de erro em TODA a API. Nunca 200 com mensagem de erro no
+        corpo, e nunca detalhe do banco na mensagem — isso fica só no log.
+      required: [message, code]
+      properties:
+        message:
+          type: string
+          description: >
+            Mensagem em português, legível por humano. O nome do campo é
+            `message` porque é o que o `apiClient.ts` do frontend lê — com
+            outro nome a explicação seria trocada pelo texto genérico dele.
+        code:
+          type: string
+          enum:
+            - MUNICIPIO_NAO_ENCONTRADO   # 404 — município inexistente ou fora de SP
+            - DADO_INDISPONIVEL          # 404 — recorte sem dado calculado
+            - ROTA_NAO_ENCONTRADA        # 404
+            - PARAMETRO_INVALIDO         # 422
+            - NAO_AUTENTICADO            # 401
+            - LIMITE_DE_REQUISICOES      # 429
+            - MODELO_INDISPONIVEL        # 503 — Fase 4 pendente
+            - BANCO_INDISPONIVEL         # 503 — snapshot SQLite não abriu
+            - ERRO_INTERNO               # 500

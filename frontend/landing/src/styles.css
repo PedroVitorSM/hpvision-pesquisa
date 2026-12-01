@@ -1,0 +1,213 @@
+@import 'tailwindcss';
+
+/* Tema escuro por classe no <html>, como no app (`abre-v1.js` aplica antes da pintura). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Troca de página: um esmaecer curto e nativo do navegador (View Transitions
+   entre documentos). O app tem a mesma regra, então ir e voltar dele também
+   suaviza. Navegador sem suporte troca de página como sempre. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.28s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
+@theme {
+  --color-noite: #0b1220;
+  --color-noite-2: #0f1724;
+  --color-noite-3: #16233a;
+  --color-creme: #eef1f5;
+  --color-creme-2: #e3e8ef;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f8fafc;
+  --color-tinta: #131d2b;
+  --color-marinho: #30425b;
+  --color-nevoa: #a4b2c7;
+  --color-suave: #e4ebf5;
+  --color-solido: #35496a;
+  --color-solido-2: #1d2a3d;
+  --color-acento: #6d8fba;
+  --color-enfase: #2a78d6;
+
+  --font-display: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+
+  --radius-painel: 0.875rem;
+  --ease-void: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-girar: girar 60s linear infinite;
+  @keyframes girar {
+    to { transform: rotate(360deg); }
+  }
+}
+
+@layer base {
+  :root {
+    --trilho: 0px;
+    --barra: 4rem;
+  }
+  @media (width >= 48rem) {
+    :root {
+      --trilho: 0px;
+      --barra: 4rem;
+    }
+  }
+  html {
+    scroll-behavior: smooth;
+    background: var(--color-creme);
+    color-scheme: light;
+  }
+  body {
+    background: var(--color-creme);
+    color: var(--color-tinta);
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+  html.dark,
+  html.dark body {
+    background: var(--color-noite);
+    color: var(--color-creme);
+  }
+  ::selection {
+    background: var(--color-enfase);
+    color: white;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-enfase);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .gigante {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    line-height: 0.98;
+    letter-spacing: -0.055em;
+    text-transform: none;
+  }
+  .contorno {
+    -webkit-text-fill-color: currentColor;
+    -webkit-text-stroke: 0;
+  }
+  .mono {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .painel {
+    border-radius: var(--radius-painel);
+    overflow: clip;
+  }
+}
+
+/* Texto de Termos e Privacidade (HTML estático vindo de `src/legal/*.json`). */
+.documento section {
+  scroll-margin-top: calc(var(--barra) + 1rem);
+}
+.documento section + section {
+  margin-top: 3rem;
+  padding-top: 3rem;
+  border-top: 1px solid rgb(19 29 43 / 0.1);
+}
+.documento h2 {
+  font-weight: 800;
+  font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  margin-bottom: 1.1rem;
+}
+.documento p,
+.documento li {
+  max-width: 68ch;
+  line-height: 1.75;
+  color: rgb(19 29 43 / 0.75);
+}
+.documento p + p {
+  margin-top: 1rem;
+}
+.documento strong {
+  color: var(--color-tinta);
+  font-weight: 700;
+}
+.documento a {
+  color: var(--color-enfase);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.documento ul {
+  margin-top: 1rem;
+  display: grid;
+  gap: 0.75rem;
+}
+.documento li {
+  position: relative;
+  padding-left: 1.5rem;
+}
+.documento li::before {
+  content: '';
+  position: absolute;
+  left: 0.25rem;
+  top: 0.7em;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 9999px;
+  background: var(--color-acento);
+}
+/* Dado jurídico que falta: aparece, não se inventa. */
+.documento .preencher {
+  border-radius: 0.5rem;
+  background: #fdf1d6;
+  color: #6b4400;
+  padding: 0.1rem 0.4rem;
+  font-weight: 600;
+}
+.dark .documento section + section {
+  border-top-color: rgb(238 241 245 / 0.1);
+}
+.dark .documento p,
+.dark .documento li {
+  color: rgb(238 241 245 / 0.72);
+}
+.dark .documento strong,
+.dark .documento h2 {
+  color: var(--color-creme);
+}
+.dark .documento a {
+  color: #8db8f0;
+}
+.dark .documento .preencher {
+  background: #4a3410;
+  color: #ffd68a;
+}
+
+/* Grão leve por cima das superfícies claras, como o `.noise` do template. */
+.grao::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

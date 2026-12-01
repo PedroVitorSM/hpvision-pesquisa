@@ -1,0 +1,114 @@
+/*
+ * Login, criação de conta, recuperação e verificação de acesso.
+ *
+ * Regras específicas das telas de acesso, além do sistema compartilhado em
+ * `tokens.css`.
+ */
+
+/* Títulos e números soltos em sans pesada (antes: Bodoni). */
+:root {
+  --font-display: 'Manrope Variable', 'Manrope', ui-sans-serif, system-ui, sans-serif;
+}
+h1,
+h2,
+h3,
+.font-display {
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* ------------------------------------------------------ telas de acesso */
+/*
+ * Entrada escalonada do cartão de login (`components/ui/sign-in.tsx`): cada
+ * bloco entra com um leve deslocamento e sobe no seu atraso.
+ */
+@keyframes fadeSlideIn {
+  to {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+}
+.animate-element {
+  opacity: 0;
+  transform: translateY(12px);
+  animation: fadeSlideIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.animate-delay-100 {
+  animation-delay: 0.1s;
+}
+.animate-delay-200 {
+  animation-delay: 0.2s;
+}
+.animate-delay-300 {
+  animation-delay: 0.3s;
+}
+.animate-delay-400 {
+  animation-delay: 0.4s;
+}
+.animate-delay-500 {
+  animation-delay: 0.5s;
+}
+.animate-delay-600 {
+  animation-delay: 0.6s;
+}
+.animate-delay-700 {
+  animation-delay: 0.7s;
+}
+.animate-delay-800 {
+  animation-delay: 0.8s;
+}
+.animate-delay-900 {
+  animation-delay: 0.9s;
+}
+
+/* "Manter conectado": caixa no tom da marca, com o visto desenhado em CSS. */
+.custom-checkbox {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 1.5px solid var(--hpv-border-strong);
+  border-radius: 0.375rem;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+.custom-checkbox::after {
+  content: '';
+  width: 0.55rem;
+  height: 0.3rem;
+  border-left: 2px solid var(--hpv-primary-fg);
+  border-bottom: 2px solid var(--hpv-primary-fg);
+  transform: translateY(-1px) rotate(-45deg) scale(0);
+  transition: transform 0.15s;
+}
+.custom-checkbox:checked {
+  background: var(--hpv-primary);
+  border-color: var(--hpv-primary);
+}
+.custom-checkbox:checked::after {
+  transform: translateY(-1px) rotate(-45deg) scale(1);
+}
+.custom-checkbox:focus-visible {
+  outline: 2px solid var(--hpv-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-element {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+[data-slot='input'],
+[data-slot='select-trigger'],
+[data-slot='textarea'] {
+  background-color: var(--hpv-surface-alt);
+}

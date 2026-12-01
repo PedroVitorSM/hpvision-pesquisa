@@ -1,0 +1,10 @@
+# O projeto e escrito, buildado e deployado em Linux (imagens node:22-alpine).
+# Sem isto, o Git no Windows converteria tudo para CRLF na checkout e o primeiro
+# commit de qualquer arquivo apareceria reescrito por inteiro.
+* text=auto eol=lf
+
+# Binarios: nunca normalizar.
+*.png binary
+*.jpg binary
+*.svg text eol=lf
+*.sqlite binary

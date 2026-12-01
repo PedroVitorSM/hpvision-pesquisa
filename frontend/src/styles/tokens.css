@@ -1,0 +1,613 @@
+/*
+ * HPVISION — tokens de design
+ * -------------------------------------------------------------------------
+ * Fonte única de verdade de cor, tipografia e raio.
+ *
+ * Regra: nenhum componente escreve hex literal. Tudo consome estes tokens.
+ *
+ * As cores de gráfico e de status foram validadas com o validador de paletas
+ * (OKLab ΔE sob protanopia/deuteranopia, banda de luminosidade, piso de croma,
+ * contraste vs. superfície) contra as superfícies reais desta aplicação:
+ *   claro  → #FFFFFF   escuro → #1B2739
+ * Resultado: categórica passa os seis testes nos dois modos; rampa sequencial
+ * passa monotonicidade, ΔL adjacente e contraste de ponta clara nos dois modos.
+ *
+ * Isso cobre a categórica e a sequencial `--hpv-scale-*`, e só elas. A rampa
+ * divergente `--hpv-calor-*` nasceu depois e nunca passou por este validador.
+ * Ela carrega as próprias medições, no bloco dela, mais abaixo.
+ */
+
+/* ------------------------------------------------------------ Nira (Kchat) */
+/*
+ * O Assistente Nira é integrado ao sistema de cores:
+ * - No tema claro: visual clínico health-tech moderno, luminoso e focado em dados.
+ * - No tema escuro: deep slate elegante e imersivo.
+ */
+:root {
+  --iris-fundo: var(--hpv-background);
+  --iris-fundo-2: var(--hpv-surface-alt);
+  --iris-painel: var(--hpv-surface);
+  --iris-campo: var(--hpv-surface-alt);
+  --iris-balao: var(--hpv-primary);
+  --iris-borda: var(--hpv-border);
+  --iris-borda-forte: var(--hpv-border-strong);
+  --iris-texto: var(--hpv-fg);
+  --iris-texto-2: var(--hpv-fg-secondary);
+  --iris-texto-3: var(--hpv-fg-muted);
+  --iris-acento: var(--hpv-destaque);
+  --iris-acento-claro: var(--hpv-destaque);
+  --iris-sobre-acento: var(--hpv-primary-fg);
+}
+
+/* ---------------------------------------------------------------- tema claro */
+:root {
+  color-scheme: light;
+
+  /* Marca (item 5) */
+  --hpv-brand-900: #131d2b;
+  --hpv-brand-700: #30425b;
+  --hpv-brand-300: #a4b2c7;
+  --hpv-brand-200: #d8d8d8;
+  --hpv-brand-050: #f4f9fe;
+
+  /* Superfícies e tinta (item 6) */
+  /* O plano da página é mais frio que o card: é ele que faz o shell branco
+     "flutuar". A superfície de card segue #ffffff — é contra ela que a paleta
+     de gráficos foi validada. */
+  --hpv-background: #f3f5f8;
+  --hpv-surface: #ffffff;
+  --hpv-surface-alt: #f8fafc;
+  --hpv-surface-sunken: #eef2f6;
+  --hpv-surface-raised: #ffffff;
+  --hpv-overlay: rgb(19 29 43 / 0.48);
+
+  --hpv-primary: #24354a;
+  --hpv-primary-hover: #354d68;
+  --hpv-primary-fg: #ffffff;
+  --hpv-primary-dark: #172638;
+  --hpv-accent-soft: #e8eef5;
+
+  --hpv-fg: #192535;
+  --hpv-fg-secondary: #526174;
+  --hpv-fg-muted: #687587;
+
+  --hpv-border: #e0e5ec;
+  --hpv-border-strong: #adb8c6;
+  /*
+   * A borda de CAMPO, separada da borda de divisão.
+   *
+   * As duas eram a mesma cor, e não podem ser. Um divisor só precisa ser
+   * percebido; a borda de um campo é o que DIZ onde o campo começa, e a WCAG
+   * 1.4.11 pede 3:1 para ela. Medido, `#d8d8d8` dava 1,23 contra o plano da
+   * página e 1,43 contra o branco do card — menos da metade do exigido, em
+   * todas as quatro superfícies. Na prática, quem tem baixa visão ou está no
+   * sol não achava o campo.
+   *
+   * Subir `--hpv-border` resolveria o campo e estragaria o resto: ela desenha
+   * todo divisor, toda linha de tabela e todo contorno de card, e a 3:1 essas
+   * linhas viram régua. Por isso a separação, e não um valor só.
+   *
+   * `#77879c` dá 3,17 contra `--hpv-background` (o pior caso dos quatro) e 3,66
+   * contra o branco. Fica mais claro que `--hpv-fg-muted`, então a borda nunca
+   * compete com o texto dentro dela, e mantém o matiz azulado de 214° da
+   * paleta — `#d8d8d8` era cinza neutro puro, a única peça fora do tom.
+   */
+  --hpv-input-border: #7c8b9d;
+  --hpv-ring: #4e6b8f;
+
+  /* Cromo de gráfico */
+  --hpv-chart-surface: #ffffff;
+  --hpv-chart-grid: #e7ecf3;
+  --hpv-chart-axis: #c3ccd9;
+
+  /* Acento de dado (decisão 013): a série principal, o preenchimento de área e
+     o medidor. Azul-marinho da marca desde 2026-10-22 (o lima do CREMAC saiu a
+     pedido do usuário): 7,44:1 contra o cartão branco. As oito categóricas
+     abaixo ficam como estavam — são as validadas para daltonismo. */
+  --hpv-destaque: #35577f;
+  --hpv-destaque-claro: #8fa6c7;
+  /* Categórica — 8 slots, ordem fixa, nunca ciclada */
+  --hpv-series-1: #2a78d6;
+  --hpv-series-2: #eb6834;
+  --hpv-series-3: #1baf7a;
+  --hpv-series-4: #eda100;
+  --hpv-series-5: #e87ba4;
+  --hpv-series-6: #008300;
+  --hpv-series-7: #4a3aa7;
+  --hpv-series-8: #e34948;
+
+  /* Sequencial — 5 faixas do mapa, hue único da marca, claro → escuro */
+  --hpv-scale-1: #9eb7d5;
+  --hpv-scale-2: #7a99bf;
+  --hpv-scale-3: #5a79a2;
+  --hpv-scale-4: #415d82;
+  --hpv-scale-5: #2b3e58;
+  --hpv-scale-none: #c9d2de;
+
+  /*
+    Divergente — vermelho a verde, para a intensidade de vacinação do mapa.
+
+    Separada da sequencial acima de propósito: aquela é hue único da marca e
+    ordena grandeza; esta CARREGA JUÍZO (pouco é ruim, muito é bom) e por isso
+    tem duas pontas com significado oposto.
+
+    Vermelho-verde é a combinação que a deuteranopia não distingue, e ela atinge
+    cerca de 8% dos homens. O que esta rampa faz a respeito é manter a ORDEM
+    legível por luminância, que é o canal que sobra: ela sobe faixa a faixa, sem
+    voltar. Medido em 09/2026 contra a superfície onde a malha é de fato
+    desenhada, o card #ffffff:
+
+      luminância WCAG    0,030  0,066  0,117  0,191  0,300
+      contra o card      13,12   9,07   6,30   4,35   3,00
+      entre vizinhas         1,45   1,44   1,45   1,45
+
+    A rampa anterior era a RdYlGn do ColorBrewer, e este comentário afirmava
+    que ela resolvia a deuteranopia por luminosidade — pontas escuras, meio
+    claro. A medição desmentiu. Em luminância ela não era rampa, era um Λ
+    (0,143 0,339 0,664 0,473 0,196): a faixa 2 ficava mais clara que a 5 nos
+    dois temas, então quem lesse por luminosidade trocaria o segundo pior pelo
+    segundo melhor. E o meio ficava em 1,47:1 contra o card e 1,27:1 contra o
+    plano da página — invisível para todo mundo, não só para daltônico.
+
+    O que esta rampa custa, dito de frente: o par mais confundível sob
+    deuteranopia era ΔE 0,095 na rampa antiga e é 0,041 nesta. PIOROU. Não é
+    descuido. Com 5 faixas, comprimir a luminância para caber no piso de 3:1
+    contra o branco consome justamente o espaço que sobrava para o daltônico, e
+    toda solução monotônica de 5 faixas paga isso. Fechar as duas coisas juntas
+    exige 3 faixas, que é mudança de produto e não correção.
+
+    Trocou-se, portanto, separação entre duas faixas por uma ordem que se lê e
+    um meio que se enxerga. A legenda traz o número em cada faixa e o valor de
+    cada estado está a um toque — cor nunca é o único canal.
+  */
+  --hpv-calor-1: #62100f; /* menos vacinação */
+  --hpv-calor-2: #733901;
+  --hpv-calor-3: #785c04;
+  --hpv-calor-4: #5d8438;
+  --hpv-calor-5: #55a56e; /* mais vacinação */
+
+  /* Status — escala reservada, sempre com ícone + rótulo (itens 21, 50, 81) */
+  --hpv-status-good: #0ca30c;
+  --hpv-status-warning: #fab219;
+  --hpv-status-serious: #ec835a;
+  --hpv-status-critical: #d03b3b;
+  --hpv-status-info: #526176;
+
+  /* Tinta de badge — texto ≥ 4.5:1 sobre o próprio fundo */
+  --hpv-tint-info-bg: #eaeef4;
+  --hpv-tint-info-fg: #3f4c5f;
+  --hpv-tint-good-bg: #e6f5e6;
+  --hpv-tint-good-fg: #0a6b0a;
+  --hpv-tint-warning-bg: #fdf1dc;
+  --hpv-tint-warning-fg: #7a5205;
+  --hpv-tint-serious-bg: #fbeae1;
+  --hpv-tint-serious-fg: #8a3d18;
+  --hpv-tint-critical-bg: #f9e4e4;
+  --hpv-tint-critical-fg: #9b2727;
+
+  /* Realce sólido: fundo do card-âncora dos KPIs e de blocos de destaque. */
+  --hpv-accent-solid-from: #25364f;
+  --hpv-accent-solid-to: #131d2b;
+  --hpv-accent-solid-fg: #f4f9fe;
+
+  /* Faces do indicador de carregamento (BoxLoader). */
+  --hpv-loader-front: #4a6b96;
+  --hpv-loader-right: #35496a;
+  --hpv-loader-top: #26374f;
+  --hpv-loader-shadow: rgb(19 29 43 / 0.1);
+
+  /* Orbe do Assistente — o indicador de que a IA está trabalhando.
+     Fica no hue da marca de propósito: o orbe é a plataforma pensando, não um
+     enfeite de terceiro. As cores de status (verde/amarelo/vermelho) são
+     vocabulário de dado epidemiológico e não entram aqui. */
+  --hpv-orb-nucleo: #6d8fba;
+  --hpv-orb-brilho: #bfdcf5;
+  --hpv-orb-fundo: #35496a;
+  --hpv-orb-halo: rgb(109 143 186 / 0.42);
+
+  /* Marca — o componente LogoMark usa estes tokens na variante `auto`. */
+  --hpv-logo-ring: #5b9bd9;
+  --hpv-logo-dots: #5b9bd9;
+  --hpv-logo-cell: #bfdcf5;
+  --hpv-logo-cell-edge: #8fc2ec;
+  --hpv-logo-glass: #eaf4fd;
+  --hpv-logo-stroke: #4a8ccc;
+  --hpv-logo-liquid: #7fbcea;
+  /*
+   * A moldura do preloader de abertura — existe no claro, não no escuro.
+   *
+   * O véu ocupa a tela inteira em `--hpv-background`. No tema claro isso é um
+   * retângulo de #eaeff6 sem nenhuma aresta: a página não tem contorno, e a
+   * nira que fecha sobre ela não tem contra o que fechar. A abertura acontecia
+   * num campo sem limite.
+   *
+   * Uma linha fina nas quatro bordas devolve o enquadramento. E ela participa
+   * do gesto em vez de só decorar: como o `clip-path` da nira recorta o véu
+   * inteiro, a moldura é comida pelo mesmo círculo que se fecha — as arestas
+   * encolhem junto com a página até sumirem com ela.
+   *
+   * No escuro não entra: ali o véu é #0d1520 sobre o que quer que esteja atrás,
+   * e o limite da tela já se lê sozinho.
+   *
+   * `#131d2b` é o preto da paleta (`--hpv-fg`), e não `#000`: lê como preto,
+   * carrega o mesmo viés azul do resto do sistema, e evita a única cor
+   * absoluta que não existe em lugar nenhum desta interface.
+   */
+  --hpv-preloader-borda: #131d2b;
+
+  /*
+   * Veu sobre fotografia — o degrade que garante contraste do texto branco nas
+   * telas de acesso.
+   *
+   * Definido so aqui, sem contraparte no tema escuro de proposito: ele nao
+   * escurece a INTERFACE, escurece a FOTO, e a foto e a mesma nos dois temas.
+   * Um par claro/escuro faria o texto perder contraste justamente no tema em
+   * que a imagem ja e clara.
+   */
+  --hpv-scrim: #07111f;
+
+  /* Sombras discretas (item 90) */
+  --hpv-shadow-card: 0 1px 2px rgba(19, 29, 43, 0.04), 0 10px 28px -14px rgba(19, 29, 43, 0.12);
+  --hpv-shadow-raised: 0 6px 20px -8px rgba(19, 29, 43, 0.14), 0 2px 5px rgba(19, 29, 43, 0.06);
+  /* Flutuantes: sombra em duas camadas — o contato curto ancora o painel na
+     superfície, a difusa larga dá a distância. Uma camada só sempre parece
+     adesivo colado ou balão solto no ar, nunca algo pousado. */
+  /*
+   * Opacos, e com a borda FORTE.
+   *
+   * Eram `rgb(255 255 255 / 0.86)` e uma borda a 10% de alfa, contando com o
+   * `backdrop-filter` para dar corpo ao painel. Sem o desfoque (removido por
+   * custo — ver `.hpv-popup`), translucidez viraria só um painel lavado; e a
+   * borda de 10% já não se via nem com ele.
+   *
+   * `--hpv-border-strong` e não `--hpv-border`: um flutuante pousa SOBRE outra
+   * superfície, muitas vezes da mesma cor — no tema claro, um menu branco sobre
+   * um cartão branco. A borda é o que separa os dois, então aqui ela é a versão
+   * que se vê, não a discreta que basta para dividir campos de um formulário.
+   */
+  --hpv-popup-bg: var(--hpv-float-bg);
+  --hpv-popup-border: var(--hpv-border);
+  --hpv-popup-brilho: transparent;
+  /*
+   * Mais presença no tema claro.
+   *
+   * Eram 8% e 18%. Num tema onde o painel (#f4f7fb) e a página (#eaeff6) diferem
+   * por sete níveis, a sombra é o que separa um do outro — e a 8% ela não
+   * separava: o flutuante parecia recortado e colado, sem plano de altura. No
+   * escuro isso não aparecia, porque lá a diferença de superfície já é maior.
+   */
+  --hpv-shadow-popup: 0 2px 6px rgb(19 29 43 / 0.06), 0 24px 48px -12px rgb(19 29 43 / 0.22);
+}
+
+/* --------------------------------------------------------------- tema escuro */
+/* Redefine APENAS os tokens acima. Nenhuma cor tem sua única definição aqui. */
+.dark {
+  color-scheme: dark;
+
+  --hpv-background: #10151d;
+  --hpv-surface: #171e28;
+  --hpv-surface-alt: #1d2632;
+  --hpv-surface-sunken: #121923;
+  --hpv-surface-raised: #242e3b;
+  --hpv-overlay: rgb(4 7 13 / 0.85);
+
+  --hpv-primary: #d5dfeb;
+  --hpv-primary-hover: #e6edf5;
+  --hpv-primary-fg: #182332;
+  --hpv-primary-dark: #c2d0e0;
+  --hpv-accent-soft: #273548;
+
+  --hpv-fg: #edf1f6;
+  --hpv-fg-secondary: #b0bac7;
+  --hpv-fg-muted: #8793a2;
+
+  --hpv-border: rgb(224 232 242 / 0.1);
+  --hpv-border-strong: rgb(224 232 242 / 0.2);
+  --hpv-input-border: rgb(224 232 242 / 0.28);
+  --hpv-ring: #a8bad0;
+
+  --hpv-chart-surface: #0f1624;
+  --hpv-destaque: #3b82f6;
+  --hpv-destaque-claro: #60a5fa;
+  --hpv-chart-grid: rgb(255 255 255 / 0.06);
+  --hpv-chart-axis: rgb(255 255 255 / 0.18);
+
+  --hpv-series-1: #3987e5;
+  --hpv-series-2: #d95926;
+  --hpv-series-3: #199e70;
+  --hpv-series-4: #c98500;
+  --hpv-series-5: #d55181;
+  --hpv-series-6: #008300;
+  --hpv-series-7: #9085e9;
+  --hpv-series-8: #e66767;
+
+  --hpv-scale-1: #3d5a7b;
+  --hpv-scale-2: #506f94;
+  --hpv-scale-3: #6c8cb2;
+  --hpv-scale-4: #8daac8;
+  --hpv-scale-5: #b4cde6;
+  --hpv-scale-none: #34445c;
+
+  /*
+    A mesma rampa, reancorada no fundo escuro.
+
+    Não é a de cima com opacidade: sobre #1b2739 o vermelho escuro da faixa 1
+    afunda no fundo e deixa de ser ponta de escala. Aqui as cinco sobem de
+    luminosidade para manter o contraste contra o escuro, preservando a ordem e
+    as pontas. Medido contra o card do tema escuro, #1b2739:
+
+      luminância WCAG    0,164  0,242  0,351  0,499  0,700
+      contra o card       3,06   4,18   5,75   7,86  10,75
+      entre vizinhas         1,36   1,38   1,37   1,37
+
+    Monotônica também aqui, e no MESMO sentido do tema claro: escuro na pouca
+    vacinação, claro na muita. A rampa antiga invertia entre os temas; esta não
+    inverte, e é por isso que o `TerritoryStage` deixou de carregar a ressalva
+    que dizia que invertia.
+
+    O custo é o mesmo do tema claro, pela mesma razão: sob deuteranopia o par
+    mais confundível é 2 vs 3, ΔE 0,031, contra 0,066 da rampa antiga.
+  */
+  --hpv-calor-1: #ae574f;
+  --hpv-calor-2: #bf7540;
+  --hpv-calor-3: #be9c42;
+  --hpv-calor-4: #9dc879;
+  --hpv-calor-5: #9aecb0;
+
+  --hpv-status-info: #a4b2c7;
+
+  --hpv-tint-info-bg: #263349;
+  --hpv-tint-info-fg: #bfcada;
+  --hpv-tint-good-bg: #16301b;
+  --hpv-tint-good-fg: #6fce6f;
+  --hpv-tint-warning-bg: #33280f;
+  --hpv-tint-warning-fg: #fac85c;
+  --hpv-tint-serious-bg: #351f16;
+  --hpv-tint-serious-fg: #f0a483;
+  --hpv-tint-critical-bg: #351a1a;
+  --hpv-tint-critical-fg: #ee8080;
+
+  --hpv-accent-solid-from: #2d415f;
+  --hpv-accent-solid-to: #172336;
+  --hpv-accent-solid-fg: #f4f9fe;
+
+  --hpv-loader-front: #8aa8cf;
+  --hpv-loader-right: #5b7ba6;
+  --hpv-loader-top: #3b5177;
+  --hpv-loader-shadow: rgb(244 249 254 / 0.07);
+
+  --hpv-orb-nucleo: #8aa8cf;
+  --hpv-orb-brilho: #e2effb;
+  --hpv-orb-fundo: #26374f;
+  --hpv-orb-halo: rgb(138 168 207 / 0.5);
+
+  --hpv-logo-ring: #9badc6;
+  --hpv-logo-dots: #9badc6;
+  --hpv-logo-cell: #41546f;
+  --hpv-logo-cell-edge: #69809e;
+  --hpv-logo-glass: #8fa2bc;
+  --hpv-logo-stroke: #b7c6da;
+  --hpv-logo-liquid: #6e819c;
+  /* Sem moldura: no escuro o limite da tela já se lê sozinho. */
+  --hpv-preloader-borda: transparent;
+
+  --hpv-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.18);
+  --hpv-shadow-raised: 0 8px 24px -8px rgba(0, 0, 0, 0.42), 0 2px 5px rgba(0, 0, 0, 0.24);
+  /* Opacos e com a borda forte — ver o bloco claro. */
+  --hpv-popup-bg: var(--hpv-float-bg);
+  --hpv-popup-border: var(--hpv-border);
+  --hpv-popup-brilho: transparent;
+  --hpv-shadow-popup: 0 2px 6px rgb(0 0 0 / 0.3), 0 24px 48px -12px rgb(0 0 0 / 0.6);
+
+  /*
+   * Duas cores de situação PRECISAM mudar no escuro.
+   *
+   * As quatro nasceram calibradas contra papel branco e o escuro simplesmente
+   * as herdava. Medido contra a superfície escura (#1b2739), duas reprovavam no
+   * mínimo de 4,5:1 exigido para texto — e ambas são usadas como texto e ícone,
+   * não só como marcador:
+   *
+   *   status-critical  #d03b3b → 3,13:1   (é a cor do ícone de erro)
+   *   status-good      #0ca30c → 4,48:1
+   *
+   * As substitutas saem da RAMPA TONAL do próprio sistema, não de hex escolhido
+   * a olho: são a mesma cor, um degrau mais clara, e por isso continuam lendo
+   * como "o vermelho crítico" e "o verde de situação".
+   *
+   *   #ff7069 → 5,57:1 na superfície · 6,79:1 no fundo
+   *   #45c640 → 6,74:1 na superfície · 8,21:1 no fundo
+   *
+   * As outras duas ficam como estão: âmbar (8,20) e coral (5,70) já passam.
+   */
+  --hpv-status-good: #45c640;
+  --hpv-status-critical: #ff7069;
+
+  /* Nira · Assistente IA (tema escuro) */
+  --iris-fundo: var(--hpv-background);
+  --iris-fundo-2: var(--hpv-surface-alt);
+  --iris-painel: var(--hpv-surface);
+  --iris-campo: var(--hpv-surface-raised);
+  --iris-balao: var(--hpv-surface-alt);
+  --iris-borda: var(--hpv-border);
+  --iris-borda-forte: var(--hpv-border-strong);
+  --iris-texto: var(--hpv-fg);
+  --iris-texto-2: var(--hpv-fg-secondary);
+  --iris-texto-3: var(--hpv-fg-muted);
+  --iris-acento: #a9bfd9;
+  --iris-acento-claro: #d5dfeb;
+  --iris-sobre-acento: #182332;
+}
+
+/*
+ * Menu lateral e flutuantes (popups, menus, dicas) num tom só: branco no tema
+ * claro e o próprio fundo escuro no tema escuro. A separação do resto vem da
+ * borda e da sombra, não de uma cor própria.
+ */
+:root {
+  --hpv-float-bg: var(--hpv-surface);
+}
+.dark {
+  --hpv-float-bg: var(--hpv-background);
+}
+
+/* ------------------------------------------------- contrato semântico (shadcn)
+ * Os componentes de src/components/ui consomem estes nomes — alguns via classe
+ * utilitária, outros via `var(--border)` cru. Definidos UMA vez aqui, apontando
+ * para os tokens --hpv-*; como são os --hpv-* que trocam no `.dark`, o tema
+ * inteiro vira sozinho e nenhum valor precisa ser repetido.
+ */
+:root {
+  --background: var(--hpv-background);
+  --foreground: var(--hpv-fg);
+  --card: var(--hpv-surface);
+  --card-foreground: var(--hpv-fg);
+  --popover: var(--hpv-float-bg);
+  --popover-foreground: var(--hpv-fg);
+  --primary: var(--hpv-primary);
+  --primary-foreground: var(--hpv-primary-fg);
+  --secondary: var(--hpv-surface-alt);
+  --secondary-foreground: var(--hpv-fg);
+  --muted: var(--hpv-surface-alt);
+  --muted-foreground: var(--hpv-fg-secondary);
+  --accent: var(--hpv-accent-soft);
+  --accent-foreground: var(--hpv-fg);
+  --destructive: var(--hpv-status-critical);
+  --destructive-foreground: #ffffff;
+  --border: var(--hpv-border);
+  --input: var(--hpv-input-border);
+  --ring: var(--hpv-ring);
+  --radius: 0.5rem;
+}
+
+/* ------------------------------------------------- exposição para o Tailwind */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 0.875rem;
+  --radius-shell: 1.125rem;
+
+  /* Extensões HPVISION sobre o contrato acima */
+  --color-surface: var(--hpv-surface);
+  --color-surface-alt: var(--hpv-surface-alt);
+  --color-surface-sunken: var(--hpv-surface-sunken);
+  --color-accent-solid-from: var(--hpv-accent-solid-from);
+  --color-accent-solid-to: var(--hpv-accent-solid-to);
+  --color-accent-solid-fg: var(--hpv-accent-solid-fg);
+  --color-surface-raised: var(--hpv-surface-raised);
+  --color-float: var(--hpv-float-bg);
+  --color-overlay: var(--hpv-overlay);
+  --color-primary-hover: var(--hpv-primary-hover);
+  --color-primary-dark: var(--hpv-primary-dark);
+  --color-foreground-secondary: var(--hpv-fg-secondary);
+  --color-foreground-muted: var(--hpv-fg-muted);
+  --color-border-strong: var(--hpv-border-strong);
+
+  --color-chart-surface: var(--hpv-chart-surface);
+  --color-chart-grid: var(--hpv-chart-grid);
+  --color-chart-axis: var(--hpv-chart-axis);
+  --color-destaque: var(--hpv-destaque);
+  --color-iris-fundo: var(--iris-fundo);
+  --color-iris-fundo-2: var(--iris-fundo-2);
+  --color-iris-painel: var(--iris-painel);
+  --color-iris-campo: var(--iris-campo);
+  --color-iris-balao: var(--iris-balao);
+  --color-iris-borda: var(--iris-borda);
+  --color-iris-borda-forte: var(--iris-borda-forte);
+  --color-iris-texto: var(--iris-texto);
+  --color-iris-texto-2: var(--iris-texto-2);
+  --color-iris-texto-3: var(--iris-texto-3);
+  --color-iris-acento: var(--iris-acento);
+  --color-iris-acento-claro: var(--iris-acento-claro);
+  --color-iris-sobre-acento: var(--iris-sobre-acento);
+  --color-destaque-claro: var(--hpv-destaque-claro);
+
+  --color-series-1: var(--hpv-series-1);
+  --color-series-2: var(--hpv-series-2);
+  --color-series-3: var(--hpv-series-3);
+  --color-series-4: var(--hpv-series-4);
+  --color-series-5: var(--hpv-series-5);
+  --color-series-6: var(--hpv-series-6);
+  --color-series-7: var(--hpv-series-7);
+  --color-series-8: var(--hpv-series-8);
+
+  --color-scale-1: var(--hpv-scale-1);
+  --color-scale-2: var(--hpv-scale-2);
+  --color-scale-3: var(--hpv-scale-3);
+  --color-scale-4: var(--hpv-scale-4);
+  --color-scale-5: var(--hpv-scale-5);
+  --color-scale-none: var(--hpv-scale-none);
+  --color-calor-1: var(--hpv-calor-1);
+  --color-calor-2: var(--hpv-calor-2);
+  --color-calor-3: var(--hpv-calor-3);
+  --color-calor-4: var(--hpv-calor-4);
+  --color-calor-5: var(--hpv-calor-5);
+
+  --color-status-good: var(--hpv-status-good);
+  --color-status-warning: var(--hpv-status-warning);
+  --color-status-serious: var(--hpv-status-serious);
+  --color-status-critical: var(--hpv-status-critical);
+  --color-status-info: var(--hpv-status-info);
+
+  --color-tint-info: var(--hpv-tint-info-bg);
+  --color-tint-info-fg: var(--hpv-tint-info-fg);
+  --color-tint-good: var(--hpv-tint-good-bg);
+  --color-tint-good-fg: var(--hpv-tint-good-fg);
+  --color-tint-warning: var(--hpv-tint-warning-bg);
+  --color-tint-warning-fg: var(--hpv-tint-warning-fg);
+  --color-tint-serious: var(--hpv-tint-serious-bg);
+  --color-tint-serious-fg: var(--hpv-tint-serious-fg);
+  --color-tint-critical: var(--hpv-tint-critical-bg);
+  --color-tint-critical-fg: var(--hpv-tint-critical-fg);
+
+  /* Tipografia (item 8) — nada de textos gigantes */
+  --font-sans:
+    'Manrope Variable', 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Títulos e números de destaque usam a família Manrope da interface. */
+  --font-display: 'Manrope Variable', 'Manrope', ui-sans-serif, system-ui, sans-serif;
+
+  --text-display: 2.25rem;
+  --text-display--line-height: 1.12;
+  --text-display--letter-spacing: -0.01em;
+  --text-h1: 1.875rem;
+  --text-h1--line-height: 1.18;
+  --text-h1--letter-spacing: -0.008em;
+  --text-h2: 1.5rem;
+  --text-h2--line-height: 1.28;
+  --text-h2--letter-spacing: -0.005em;
+  --text-h3: 1.125rem;
+  --text-h3--line-height: 1.4;
+  --text-body: 1rem;
+  --text-body--line-height: 1.55;
+  --text-body-sm: 0.875rem;
+  --text-body-sm--line-height: 1.5;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.45;
+  --text-micro: 0.75rem;
+  --text-micro--line-height: 1.4;
+
+  --shadow-card: var(--hpv-shadow-card);
+  --shadow-raised: var(--hpv-shadow-raised);
+}

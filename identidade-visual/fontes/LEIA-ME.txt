@@ -1,0 +1,2 @@
+Instalacao: selecione Manrope-Regular.ttf e Manrope-Bold.ttf (os demais sao opcionais), clique com o botao direito e escolha Instalar. Feche e abra o Excel depois.
+Sem a fonte, o Excel substitui por outra e as larguras de coluna mudam.

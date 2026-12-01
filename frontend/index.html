@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="HPVISION — Inteligência epidemiológica aplicada à análise da cobertura vacinal contra o HPV."
+    />
+    <title>HPVISION</title>
+
+    <!--
+      Tema aplicado antes do primeiro pixel.
+
+      O bundle entra como módulo, e módulo é adiado até o HTML terminar de ser
+      analisado — ou seja, a página já pintou uma vez quando o `initTheme()` do
+      main.tsx roda. Para quem usa tema escuro isso é um flash branco a cada
+      carregamento. Este script é síncrono e fica no `head`, então decide antes
+      de existir qualquer coisa para piscar.
+
+      Lê a mesma chave do `themeStore` e cai no tema do sistema quando não há
+      preferência salva. Deliberadamente sem `try/catch` silencioso amplo: só o
+      acesso ao localStorage é protegido, porque é o único ponto que pode lançar
+      (modo restrito do navegador).
+    -->
+    <script>
+      (function () {
+        var preferencia = 'system'
+        try {
+          var bruto = localStorage.getItem('hpvision.theme')
+          if (bruto) preferencia = JSON.parse(bruto).state.preference || 'system'
+        } catch (e) {
+          /* Sem acesso ao armazenamento: segue o sistema. */
+        }
+        var escuro =
+          preferencia === 'dark' ||
+          (preferencia === 'system' &&
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.classList.toggle('dark', escuro)
+        document.documentElement.style.colorScheme = escuro ? 'dark' : 'light'
+        /* Dentro da landing (sobreposição) o fundo fica transparente desde o primeiro quadro: sem piscar. */
+        if (window.parent !== window) {
+          document.documentElement.style.background = 'transparent'
+          document.body && (document.body.style.background = 'transparent')
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+        </body>
+</html>

@@ -1,0 +1,172 @@
+# Produção (VPS): Postgres + um container que serve app e API (a Íris fala com
+# a API do Claude — `ANTHROPIC_API_KEY` no `.env`).
+#
+# Uso: `docker compose -f docker-compose.prod.yml up -d --build`
+# A aplicação fica na porta 80 do servidor — sem Vite, sem mocks, tudo real.
+#
+# Antes de subir, copie `.env.example` para `.env` e troque os segredos:
+#   cp .env.example .env && nano .env
+#
+# Obrigatório em `.env` (falha explícito do Compose, sem senha caindo do
+# céu): POSTGRES_PASSWORD e JWT_SECRET. O padrão aqui é
+# nenhum — ver `:?` em cada um.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hpvision}
+      # `:?`: sem senha declarada o Compose NEM SOBE, com a mensagem dizendo
+      # o que falta. O padrão antigo era `hpvision` — a mesma que estava em
+      # todo repositório, o que não é senha, é documentação.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD não definido — em produção não há senha padrão; gere uma e registre em .env}
+      POSTGRES_DB: ${POSTGRES_DB:-hpvision}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hpvision} -d ${POSTGRES_DB:-hpvision}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Transcrição de fala — Whisper rodando aqui dentro, sem serviço externo.
+  #
+  # Por que próprio: é o único caminho de transcrição realmente gratuito e sem
+  # cota. A API do Claude, que responde a Íris, não recebe áudio, e serviços de
+  # fala com chave cobram por minuto depois do crédito inicial.
+  #
+  # A imagem expõe `/v1/audio/transcriptions` no formato da OpenAI, então o
+  # backend fala com ela pelo mesmo código que falaria com a OpenAI ou a Groq:
+  # trocar de provedor é trocar `TRANSCRICAO_URL`, não reescrever nada.
+  #
+  # `base` é o equilíbrio: ~150 MB, roda em CPU e dá conta de ditado curto em
+  # português. Para transcrição mais fiel, `Systran/faster-whisper-small` — mais
+  # lento e ~500 MB.
+  transcricao:
+    image: fedirz/faster-whisper-server:latest-cpu
+    environment:
+      WHISPER__MODEL: ${WHISPER_MODELO:-Systran/faster-whisper-base}
+      WHISPER__INFERENCE_DEVICE: cpu
+      # Descarrega o modelo da memória depois de um tempo ocioso — ditado é
+      # esporádico, e segurar 1 GB parado o dia todo numa VPS compartilhada é
+      # cobrar caro por um recurso pouco usado.
+      WHISPER__TTL: ${WHISPER_TTL:-300}
+    volumes:
+      # O modelo baixa uma vez e fica; sem isto, todo restart baixa de novo.
+      - whisper:/root/.cache/huggingface
+    restart: unless-stopped
+
+  # O serviço de inferência — a Fase 4.
+  #
+  # Sem porta publicada: quem fala com ele é a `api`, pela rede do compose. Ele
+  # não tem autenticação própria de propósito — ela acontece um nível acima, em
+  # `POST /predicoes`, que exige Bearer válido antes de encaminhar. Publicar
+  # esta porta puraria essa camada.
+  modelo:
+    build: ./modelo
+    volumes:
+      - ./data:/data:ro
+    environment:
+      DB_PATH: /data/processed/hpvision.sqlite
+    restart: unless-stopped
+
+  # A API cientifica: o snapshot epidemiologico em SQLite, somente leitura.
+  #
+  # Sem porta publicada — quem fala com ela e o backend, pela rede do compose.
+  # O banco entra `:ro`: a API nao escreve nele, e o snapshot e insumo
+  # versionado, nao estado de execucao.
+  api:
+    image: node:24-alpine
+    working_dir: /app
+    volumes:
+      - ./api:/app
+      - ./data:/data:ro
+      - api-node-modules:/app/node_modules
+    environment:
+      # `0.0.0.0` porque, dentro do container, escutar so no loopback torna a
+      # API inalcancavel pelo backend. Ela continua sem porta no host.
+      HOST: 0.0.0.0
+      PORT: 3000
+      DB_PATH: /data/processed/hpvision.sqlite
+      # Liga a Fase 4: sem isto, POST /predicoes responde 503.
+      MODELO_URL: http://modelo:8000
+      # O MESMO segredo do backend: e ele quem assina o token que chega aqui em
+      # POST /predicoes. Divergindo, a API recusa todo token com 401 e a Fase 4
+      # fica inalcancavel apesar de estar no ar.
+      # `:?` em vez de `:-hpvision-dev-secret`: o segredo de produção não tem
+      # valor padrão — sem ele o Compose falha com a mensagem, em vez de subir
+      # assinando token com segredo escrito no repositório.
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET não definido — em produção não há valor padrão; gere um e registre em .env}
+      NODE_ENV: production
+    command: sh -c "[ -d node_modules/express ] || npm ci --omit=dev; exec npm start"
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      PORT: 3001
+      NODE_ENV: production
+      # `:?` nos três segredos abaixo: mesma regra do `postgres`. Sem valor
+      # declarado o Compose falha com a mensagem, em vez de subir com senha de
+      # conveniência — a antiga era `hpvision`/`hpvision-dev-secret`, escrito
+      # em todo repositório clonado.
+      DATABASE_URL: postgres://${POSTGRES_USER:-hpvision}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD não definido — em produção não há senha padrão; registre em .env}@postgres:5432/${POSTGRES_DB:-hpvision}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET não definido — em produção não há valor padrão; gere um e registre em .env}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
+      # Íris pela API do Claude. Sem chave, ela responde com o resumo automático.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Para onde vao as rotas /api que este backend nao atende.
+      API_DADOS_URL: http://api:3000
+      # Quantos proxies à frente o backend confia (`trust proxy`, ver
+      # `TRUST_PROXY` em `backend/src/config.ts`).
+      #
+      # `0` = exposto direto, que é como o DEPLOY.md publica (porta 80): o IP
+      # de cada pessoa vem do socket e não há cabeçalho para forjar. Passe `1`
+      # quando houver Caddy/nginx na frente (seção 6 do DEPLOY.md) — sem isto
+      # o freio de tentativas enxerga o IP do proxy e limita todo mundo junto.
+      # `true` nunca: aí o cliente escreve o próprio X-Forwarded-For.
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+      # Origens no CORS. O `*` aqui NÃO é mais passe livre em produção: o
+      # backend passa a usar a lista `CORS_ORIGINS`, e com `*` só aceita
+      # origens de loopback (a máquina de quem desenvolve). O site da VPS é
+      # servido na MESMA origem e não precisa de CORS — troque por uma lista
+      # quando houver outro front apontando para esta API.
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      APP_URL: ${APP_URL:-https://hpvision.vercel.app}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      # Login com Google (opcional): cliente OAuth Web do Google Cloud; retorno em {GOOGLE_REDIRECT_BASE ou APP_URL}/api/auth/google/callback
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_BASE: ${GOOGLE_REDIRECT_BASE:-}
+      # E-mails (separados por vírgula) que entram sem código de navegador novo (enquanto o site não envia e-mail). Lista mínima.
+      CONTAS_REVISAO: ${CONTAS_REVISAO:-}
+      # Transcrição de áudio (rota /audio/transcriptions da OpenAI). Sem chave,
+      # o microfone do Assistente não é desenhado.
+      TRANSCRICAO_URL: ${TRANSCRICAO_URL:-http://transcricao:8000/v1/audio/transcriptions}
+      # O servidor próprio não pede chave — o valor existe só para o backend
+      # saber que há transcrição configurada, e para apontar a um serviço pago
+      # sem mexer em código.
+      TRANSCRICAO_CHAVE: ${TRANSCRICAO_CHAVE:-local}
+      TRANSCRICAO_MODELO: ${TRANSCRICAO_MODELO:-Systran/faster-whisper-base}
+      EMAIL_REMETENTE: ${EMAIL_REMETENTE:-HPVISION <onboarding@resend.dev>}
+    volumes:
+      # Arquivos enviados sobrevivem a rebuild — a imagem é descartável, o
+      # conteúdo do usuário não.
+      - uploads:/dados/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      transcricao:
+        condition: service_started
+    ports:
+      - "80:3001"
+    restart: unless-stopped
+
+volumes:
+  api-node-modules:
+  pgdata:
+  whisper:
+  uploads:

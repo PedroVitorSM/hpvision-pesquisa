@@ -1,0 +1,35 @@
+# API de dados + modelo no EC2, com HTTPS pelo Caddy (decisão 017).
+# Uso, dentro desta pasta:  docker compose up -d --build
+# As variáveis vêm do `.env` desta pasta (copie de `.env.example`).
+name: hpvision-api
+
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: deploy/aws/Dockerfile
+    env_file: .env
+    volumes:
+      # O banco baixado fica aqui e sobrevive a rebuild e a reinício.
+      - dados:/home/node/dados
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMINIO: ${DOMINIO:?defina DOMINIO no .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  dados:
+  caddy_data:
+  caddy_config:

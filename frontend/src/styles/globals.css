@@ -1,0 +1,1695 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/manrope';
+/*
+ * O CSS do Leaflet entra AQUI, antes dos tokens e dos overrides abaixo.
+ * Importado de dentro do componente ele era injetado depois e o
+ * `.leaflet-container { background: #ddd }` dele vencia — o mapa ficava com
+ * fundo cinza claro no tema escuro.
+ */
+@import 'leaflet/dist/leaflet.css';
+@import './tokens.css';
+
+/* O tema escuro é uma classe no <html>, controlada pelo themeStore (item 64). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+.hpv-link-arrow {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-inline-start: 0.35em;
+  vertical-align: -0.12em;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+/* Ritmo das páginas analíticas, medido na área útil após o menu lateral. */
+.hpv-workspace {
+  container-type: inline-size;
+  --hpv-page-gap: 1rem;
+}
+@media (min-width: 768px) {
+  .hpv-workspace {
+    --hpv-page-gap: 1.5rem;
+  }
+}
+.hpv-workspace[data-density='compacta'] {
+  --hpv-page-gap: 1rem;
+}
+.hpv-page {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--hpv-page-gap, 1.5rem);
+  padding-bottom: 1rem;
+}
+.hpv-page-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+@media (min-width: 640px) {
+  .hpv-page-heading {
+    gap: 1rem;
+  }
+}
+.hpv-page-actions {
+  width: 100%;
+}
+.hpv-dashboard-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.hpv-indicadores {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.hpv-dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hpv-page-gap, 1.5rem);
+}
+@container (min-width: 28rem) {
+  .hpv-indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hpv-indicadores-agregados .hpv-indicador-destaque {
+    grid-column: span 2;
+  }
+  .hpv-dashboard-tools {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+}
+@container (min-width: 56rem) {
+  .hpv-page-heading {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 1.5rem;
+  }
+  .hpv-page-actions {
+    width: auto;
+    max-width: 45%;
+    justify-content: flex-end;
+  }
+  .hpv-indicadores {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .hpv-dashboard-tools {
+    grid-template-columns: auto minmax(0, 34rem);
+    justify-content: space-between;
+  }
+}
+
+/*
+ * Tabelas de lista: só a primeira coluna (o nome) estica; as demais acompanham o
+ * conteúdo. Sem isto o espaço sobrando virava vãos enormes entre as colunas.
+ */
+.hpv-tabela-compacta th:not(:first-child),
+.hpv-tabela-compacta td:not(:first-child) {
+  width: 1%;
+  white-space: nowrap;
+}
+
+/* Visão Geral em duas colunas (shot Kitto): principal + lateral de 22rem. */
+.hpv-kitto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hpv-page-gap, 1.5rem);
+}
+@container (min-width: 64rem) {
+  .hpv-kitto {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: stretch;
+  }
+  /*
+   * Colunas de mesma altura sem cortar nada: os blocos mantêm a altura natural
+   * (o `h-full` do ChartFrame esticaria o gráfico) e só o ÚLTIMO cartão de cada
+   * coluna cresce para absorver a diferença.
+   */
+  .hpv-kitto > div > * {
+    height: auto;
+  }
+  .hpv-kitto > div > :last-child {
+    flex: 1 1 auto;
+  }
+  /* A fileira de baixo usa as mesmas colunas da de cima: bordas alinhadas. */
+  .hpv-dashboard-grid {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+  }
+  .hpv-kitto .hpv-indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hpv-kitto .hpv-indicadores .hpv-indicador-destaque {
+    grid-column: auto;
+  }
+}
+
+@container (min-width: 76rem) {
+  .hpv-kitto .hpv-indicadores:not(.hpv-indicadores-agregados) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/*
+ * Vida: os blocos entram em sequência por esmaecimento (sem subir de baixo), os
+ * indicadores sobem ao serem apontados e o orbe da Nira respira.
+ * e o orbe da Nira respira. Só com movimento permitido (`prefers-reduced-motion`).
+ */
+@keyframes hpv-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes hpv-respira {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--hpv-destaque) 38%, transparent);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 14px transparent;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hpv-page > *,
+  .hpv-kitto > div > * {
+    animation: hpv-entra 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .hpv-page > *:nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .hpv-page > *:nth-child(3) {
+    animation-delay: 0.12s;
+  }
+  .hpv-kitto > div > *:nth-child(1) {
+    animation-delay: 0.1s;
+  }
+  .hpv-kitto > div > *:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .hpv-kitto > div > *:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  .hpv-indicadores article {
+    transition:
+      transform 0.25s ease,
+      box-shadow 0.25s ease;
+  }
+  .hpv-indicadores article:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--hpv-shadow-raised);
+  }
+  .hpv-orbe {
+    animation: hpv-respira 3.2s ease-in-out infinite;
+  }
+}
+
+@layer base {
+  /* Formatação de texto global: títulos equilibrados e parágrafos sem palavra órfã. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+  p,
+  li,
+  dd,
+  figcaption {
+    text-wrap: pretty;
+  }
+  * {
+    border-color: var(--hpv-border);
+    scrollbar-width: none;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  /*
+   * A escala inteira cresce no celular.
+   *
+   * A queixa era que no aparelho tudo ficava pequeno demais, e ela é justa: o
+   * corpo do texto desta aplicação é `--text-body-sm` (14px), calibrado contra
+   * um monitor a meio metro dos olhos. O mesmo 14px num aparelho segurado na
+   * mão, num painel cheio de número e legenda, fica no limite do legível.
+   *
+   * A correção é uma alavanca só, e não uma revisão de classe por classe. Toda
+   * a tipografia e todo o espaçamento do sistema estão em `rem` — os tokens de
+   * `tokens.css` e as utilidades de espaço, raio e tamanho do Tailwind. Mexer na
+   * raiz reescala texto, recuo, vão e canto em conjunto, o que mantém as
+   * PROPORÇÕES intactas: é a interface inteira mais perto, não a fonte crescendo
+   * dentro de caixas que ficaram do mesmo tamanho.
+   *
+   * Em porcentagem, e não em pixel: `112.5%` parte do tamanho que a pessoa
+   * escolheu no navegador e cresce a partir dele. Fixar `18px` jogaria fora a
+   * preferência de quem aumentou a fonte do sistema — trocaria um problema de
+   * legibilidade por outro, para justamente quem mais precisa.
+   *
+   * Os alvos de toque não vêm daqui: eles são declarados em pixel de propósito
+   * (52px nas abas de navegação), porque um alvo de dedo não deve encolher se a
+   * pessoa preferir letra menor.
+   */
+  @media (max-width: 767px) {
+    html {
+      font-size: 112.5%;
+    }
+  }
+
+  /* Background e color explícitos — a página nunca herda o fundo do host. */
+  body {
+    background-color: var(--hpv-background);
+    color: var(--hpv-fg);
+    font-family: var(--font-sans);
+    font-size: var(--text-body-sm);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Foco sempre visível (item 81). */
+  :focus-visible {
+    outline: 2px solid var(--hpv-ring);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  ::selection {
+    background-color: var(--hpv-accent-soft);
+    color: var(--hpv-fg);
+  }
+
+  /*
+   * Títulos, interface e dados usam a mesma família sans da marca.
+   */
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-optical-sizing: auto;
+  }
+
+  /* Versaletes bem espaçados, como no manual da marca. */
+  .label-caps {
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    font-family: var(--font-sans);
+    font-weight: 600;
+  }
+
+  /* Colunas numéricas alinhadas; números soltos ficam proporcionais. */
+  th[data-numeric],
+  td[data-numeric],
+  [data-tabular] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * A escala de empilhamento
+ *
+ * Uma ordem declarada, em vez de uma que sai por acaso. Auditado: o seletor
+ * dentro de um modal, a dica dentro do painel e o véu sobre a barra de navegação
+ * todos ficavam na frente pela ORDEM DO DOM — os portais do Radix são anexados no
+ * fim do `body`, então quem abriu por último ganhava. Funcionava, e quebraria no
+ * dia em que um portal fosse montado antes de outro.
+ *
+ *    40   botão flutuante do Assistente
+ *    50   navegação: barra de abas, linha do desktop, painel de módulos
+ *    60   véu de carregamento de rota
+ *    70   véu de modal, folha e gaveta
+ *    80   o painel do modal, da folha e da gaveta
+ *    90   popover, menu e seletor — podem abrir DE DENTRO de um modal
+ *   100   dica (tooltip) — nunca é coberta por nada, é a camada mais rasa
+ *
+ * A regra que dá a ordem: quanto mais efêmera a camada, mais alta ela fica. Uma
+ * dica vive dois segundos e explica o que está embaixo dela; se algo a cobre, ela
+ * não serve para nada. Um véu de modal, ao contrário, existe para cobrir.
+ *
+ * O mapa é caso à parte e já está resolvido: o Leaflet usa z-index até 1000 nos
+ * próprios painéis, e o contêiner dele carrega `isolation: isolate` — os números
+ * dele ficam contidos ali e não competem com esta escala.
+ * ------------------------------------------------------------------------ */
+
+@layer components {
+  /*
+   * Superfície única de tudo que flutua: menus, popovers, seletores, painel de
+   * alertas e modais.
+   *
+   * Antes cada primitivo trazia a própria pilha de classes vinda do shadcn, e
+   * o raio, a borda e a sombra iam divergindo a cada componente novo. Com uma
+   * classe só, "mudar o desenho dos popups" é editar este bloco — e nenhum
+   * primitivo pode ficar para trás sem que se perceba.
+   *
+   * O fundo é translúcido com desfoque atrás: o painel deixa entrever o que
+   * cobre, o que ajuda a não perder o lugar na tela. `color-mix` garante que
+   * ele continue legível onde o desfoque não é suportado.
+   */
+  /*
+   * Folha inferior no celular, para o que o Radix posiciona.
+   *
+   * Marcar o conteúdo com `bottom-0` não bastava: o Radix embrulha o painel
+   * num `[data-radix-popper-content-wrapper]` com `position: fixed` e
+   * `transform`, e um ancestral transformado passa a ser o bloco de contenção
+   * — `bottom: 0` resolvia contra o wrapper, que fica junto ao gatilho, e o
+   * painel ia parar acima da tela. Medido: `top: -364px`.
+   *
+   * Aqui o wrapper é achatado contra a base da janela e o conteúdo volta a
+   * medir o que deve. `:has()` mantém a regra restrita aos painéis que pediram
+   * a forma de folha, sem tocar nos demais.
+   */
+  /* O mesmo ponto de corte de `useCamadaEmFolha`. Os dois têm de andar juntos:
+     enquanto divergiram, o painel virava folha sem o wrapper ser achatado e ia
+     parar preso ao gatilho, fora da base da tela. */
+  @media (max-width: 767px) {
+    [data-radix-popper-content-wrapper]:has([data-hpv-folha]) {
+      position: fixed !important;
+      inset: auto 0 0 0 !important;
+      min-width: 0 !important;
+      transform: none !important;
+    }
+
+    /*
+     * A saída da folha do SELETOR — e só dela — é feita em CSS.
+     *
+     * Todos os outros flutuantes animam a saída pelo Motion, com `forceMount` +
+     * `AnimatePresence`. O seletor não pode: o `SelectValue` do gatilho só sabe o
+     * texto escolhido porque o Radix mantém a lista renderizada de forma oculta
+     * enquanto está fechado, e tomar a montagem dele apagava esse registro —
+     * todos os filtros globais apareciam em branco (ver `SelectContent`).
+     *
+     * Sem animação de saída, a folha de 200px simplesmente desaparecia; medido:
+     * zero quadros vivos no fechamento. A saída aqui é o mecanismo que o próprio
+     * Radix oferece para esse caso: havendo uma animação CSS declarada no estado
+     * `closed`, ele adia o desmonte até o `animationend`. E animação CSS vence
+     * estilo inline, então ela assume o `transform` que o Motion deixou.
+     */
+    [data-slot='select-content'][data-hpv-folha][data-state='closed'] {
+      animation: hpv-folha-sai 0.24s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+    }
+  }
+
+  @keyframes hpv-folha-sai {
+    to {
+      transform: translateY(100%);
+    }
+  }
+
+  /*
+   * O RECOLHER do seletor no computador — o par da abertura em `POPUP_MOTION`.
+   *
+   * Pelo mesmo motivo da folha logo acima, o `exit` do Motion nunca roda no
+   * seletor: quem manda na montagem é o Radix, porque o `SelectValue` do
+   * gatilho depende da lista ficar renderizada e oculta enquanto está fechada.
+   * O resultado, medido, era um painel que no celular saía animando e no
+   * computador PISCAVA fora de existência — a lista crescia ao abrir e sumia de
+   * uma vez ao escolher um item.
+   *
+   * Mesmo mecanismo da folha: havendo animação CSS no estado `closed`, o Radix
+   * adia o desmonte até o `animationend`. E animação CSS vence estilo inline,
+   * então ela assume o `transform` que o Motion deixou parado em escala cheia.
+   *
+   * Recolhe mais rápido do que cresce (0,16 s contra 0,24 s), que é como se
+   * espera de um painel: abrir é apresentação, fechar é confirmação de que o
+   * clique valeu, e esperar por ela irrita.
+   *
+   * `transform-origin` não aparece aqui de propósito — ele já vem da classe
+   * `origin-(--radix-select-content-transform-origin)`, então o painel recolhe
+   * na direção da borda por onde nasceu, para baixo ou para cima.
+   *
+   * `:not([data-hpv-folha])` mantém a regra fora do celular, onde a folha tem a
+   * saída própria dela.
+   */
+  @keyframes hpv-popup-recolhe {
+    from {
+      opacity: 1;
+      transform: scaleX(1) scaleY(1);
+    }
+    to {
+      opacity: 0;
+      transform: scaleX(0.99) scaleY(0.72);
+    }
+  }
+
+  [data-slot='select-content']:not([data-hpv-folha])[data-state='closed'] {
+    animation: hpv-popup-recolhe 0.16s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  }
+
+  /*
+   * Superfície de todo flutuante — menu, seletor, folha, modal, pílula da landing.
+   *
+   * ## Opaca, e sem `backdrop-filter`
+   *
+   * Havia `backdrop-filter: blur(16px) saturate(1.4)` aqui, com o fundo a 86-88%
+   * de opacidade. Saiu por dois motivos que apontam para o mesmo lugar.
+   *
+   * O primeiro é de leitura: com o fundo translúcido, a borda de 10% de alfa que
+   * acompanhava esses painéis desaparecia — o desfoque entrega uma média das
+   * cores de trás, e uma linha de 1px a 10% sobre essa média não se distingue de
+   * nada. O painel ficava sem aresta, flutuando sem contorno.
+   *
+   * O segundo é de custo, e é o mais caro da interface. `backdrop-filter` obriga
+   * o compositor a ler os pixels ATRÁS do elemento, desfocá-los e recompô-los —
+   * a cada quadro, enquanto o painel anima. Numa folha que sobe cobrindo 85% da
+   * tela, isso é a tela inteira sendo desfocada 60 vezes por segundo, e num
+   * aparelho de verdade aparece como quadros perdidos que nenhum desktop mostra.
+   * O ganho visual era a translucidez; o preço era a fluidez.
+   *
+   * Opaco, a borda volta a ser uma borda, a sombra de duas camadas continua
+   * dando a distância, e o compositor só precisa desenhar um retângulo.
+   *
+   * O `var(--hpv-surface)` de reserva existe para o caso de o token de popup
+   * não resolver (CSS antigo em cache, por exemplo): um painel transparente
+   * mostraria só o texto — a "letra sem o módulo" —, e o fundo do tema é o
+   * mínimo que mantém o painel legível.
+   */
+  .hpv-popup {
+    background-color: var(--hpv-popup-bg, var(--hpv-surface));
+    border: 1px solid var(--hpv-popup-border);
+    border-radius: 1.25rem;
+    box-shadow: var(--hpv-shadow-popup);
+    background-image: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /*
+   * Vidro — só para o toast.
+   *
+   * ## Por que aqui e não em `.hpv-popup`
+   *
+   * `backdrop-filter` foi removido dos flutuantes por custo: ele obriga o
+   * navegador a compor a região atrás do elemento a cada quadro, e com menus,
+   * selects e diálogos abrindo o tempo todo isso aparece em aparelho fraco.
+   *
+   * O toast é outro caso. Ele é pequeno, aparece um de cada vez, vive quatro
+   * segundos e não rola junto com nada. O custo que não se paga num menu se
+   * paga num aviso — e é justamente nele que a translucidez faz sentido, porque
+   * ele pousa SOBRE o conteúdo que a pessoa estava lendo, em vez de substituí-lo.
+   *
+   * ## A receita
+   *
+   * Três camadas, e nenhuma sozinha resolve: o fundo translúcido deixa a cor de
+   * baixo passar, o `blur` a transforma em massa em vez de borrão legível, e o
+   * `saturate` devolve o croma que o desfoque come — sem ele o vidro fica
+   * cinza-morto sobre qualquer fundo colorido.
+   *
+   * O `linear-gradient` é o fio de luz na aresta de cima: é o que diferencia
+   * vidro de "painel com opacidade", porque vidro real tem espessura e a borda
+   * dele reflete.
+   */
+  .hpv-vidro {
+    background-color: color-mix(in oklab, var(--hpv-popup-bg) 72%, transparent);
+    background-image: linear-gradient(var(--hpv-popup-brilho), transparent 1px);
+    border: 1px solid color-mix(in oklab, var(--hpv-popup-border) 60%, transparent);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--hpv-shadow-popup);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+  }
+
+  /*
+   * Sem suporte a desfoque, o fundo volta a ser opaco.
+   *
+   * Um aviso translúcido sobre texto, SEM o desfoque que separa os dois, fica
+   * ilegível — que é pior do que não ter vidro nenhum.
+   */
+  @supports not (backdrop-filter: blur(1px)) {
+    .hpv-vidro {
+      background-color: var(--hpv-popup-bg);
+    }
+  }
+
+  /* Itens dentro dos flutuantes: alvo mais alto e canto acompanhando o painel. */
+  .hpv-popup [data-slot='dropdown-menu-item'],
+  .hpv-popup [data-slot='select-item'] {
+    border-radius: var(--radius-sm);
+    padding-block: 0.5rem;
+  }
+
+  /*
+   * Link de navegação da landing.
+   *
+   * É o que sobrou do bloco que a landing mantinha aqui. A versão anterior
+   * nasceu escura, com acentos ciano, e vivia de uma pilha de `!important`
+   * reescrevendo `text-white/`, `border-white` e `text-cyan-*` para os tokens
+   * do tema — um remendo que precisava crescer a cada elemento novo. A landing
+   * atual consome os tokens direto, então o remendo inteiro saiu.
+   *
+   * Sem `md:` no padding vertical: a altura de quem hospeda estes links é a
+   * pílula (`h-12`), e a pílula decide o arranjo por medida, não por
+   * breakpoint. Um `md:py-1.5` aqui reintroduziria uma segunda verdade sobre
+   * quando o link está "no cabeçalho" — e ela discordaria da primeira.
+   *
+   * `whitespace-nowrap` é o par de `shrink-0` na pílula: o rótulo nunca quebra
+   * nem é comprimido; quando não cabe, o arranjo muda e o link vai para a
+   * gaveta inteiro.
+   */
+  .landing-nav-link {
+    @apply text-small rounded-full px-3 py-1.5 font-medium whitespace-nowrap transition-colors;
+    color: var(--hpv-fg-secondary);
+  }
+
+  .landing-nav-link:hover {
+    background: var(--hpv-accent-soft);
+    color: var(--hpv-fg);
+  }
+
+  /* Só para leitores de tela — usado nas descrições textuais de gráfico. */
+  .sr-only-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+
+  /*
+   * Rolagem sem barra visível.
+   *
+   * O shell ocupa a tela toda e tem uma única região rolável; a barra do
+   * navegador ali só somava ruído. Rodinha, teclado e gesto seguem normais, e
+   * a região continua focável, então a navegação por teclado não se perde.
+   */
+  .hpv-scroll-hidden {
+    scrollbar-width: none;
+  }
+  .hpv-scroll-hidden::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+  }
+
+  /*
+   * Sombra nas bordas de uma tabela que rola na horizontal.
+   *
+   * Toda tabela do sistema já vive num contêiner `overflow-x-auto`, e no
+   * celular várias de fato rolam. O que faltava era o AVISO: as barras de
+   * rolagem são ocultas por CSS em todo o projeto, então uma tabela mais larga
+   * que a tela parecia apenas uma tabela — a coluna de risco, de ação ou de
+   * data ficava do lado de fora sem nenhum sinal de que existia.
+   *
+   * A técnica não usa JavaScript, e é isso que a torna correta aqui: as duas
+   * primeiras camadas são `local`, então acompanham o conteúdo e cobrem a
+   * sombra quando a rolagem está encostada naquela borda; as duas últimas são
+   * `scroll`, presas ao contêiner. O resultado é que a sombra aparece
+   * exatamente do lado em que há conteúdo escondido, e some sozinha quando a
+   * tabela cabe inteira — sem observador, sem estado, sem re-render.
+   *
+   * A cor da máscara é o fundo do cartão, que é onde as tabelas vivem. Quem
+   * puser uma tabela sobre outra superfície ajusta `--hpv-fundo-da-tabela`.
+   *
+   * A sombra é PRETA, e não a cor do texto.
+   *
+   * A primeira versão usava `color-mix(var(--hpv-fg) 22%)`, o que no tema claro
+   * dá um cinza correto — e no tema escuro dá BRANCO, porque ali o texto é
+   * claro. No celular, onde a tabela realmente transborda, aparecia uma mancha
+   * branca sobre as linhas: parecia defeito de renderização, não aviso de que
+   * havia mais conteúdo.
+   *
+   * Sombra escurece. Sobre um cartão escuro ela fica discreta, e é assim que
+   * deve ser — o sinal principal continua sendo o conteúdo cortado; a sombra só
+   * confirma que o corte é rolagem, e não fim de tabela.
+   */
+  /* 2026-10-21, a pedido ("remover as linhas que indicam o scroll em tudo"):
+     a sombra saiu. A classe fica, vazia, porque a tabela ainda a carrega. */
+  .hpv-sombra-de-rolagem {
+  }
+
+  /*
+   * A tabela de dados de um gráfico.
+   *
+   * Ela era referenciada por `ChartFrame` e NUNCA existiu: a classe estava no
+   * `div`, nenhuma regra respondia por ela, e o `<table>` caía no estilo padrão
+   * do navegador. O resultado é o que se vê na aba "Dados" — colunas sem
+   * respiro, "2020" e "62,1%" encostados a ponto de virarem "202062,1%".
+   *
+   * Não é tabela de tela, é tabela de LEITURA de série: poucas colunas, muitos
+   * números, e a comparação acontece na vertical. Daí número alinhado à direita
+   * com algarismo de largura fixa — em `tabular-nums` os dígitos ocupam o mesmo
+   * espaço, e a vírgula de uma linha cai debaixo da vírgula da outra.
+   *
+   * O cabeçalho gruda no topo porque a área rola: perder o nome da coluna na
+   * terceira linha é perder o significado do número.
+   */
+  .hpv-tabela-serie table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .hpv-tabela-serie caption {
+    padding-bottom: 0.5rem;
+    color: var(--hpv-fg-secondary);
+    font-size: var(--text-small);
+    text-align: left;
+  }
+  .hpv-tabela-serie th,
+  .hpv-tabela-serie td {
+    padding: 0.45rem 0.75rem;
+    border-bottom: 1px solid var(--hpv-border);
+    text-align: left;
+    white-space: nowrap;
+  }
+  .hpv-tabela-serie thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--hpv-surface);
+    color: var(--hpv-fg-secondary);
+    font-size: var(--text-micro);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  /* Da segunda coluna em diante o conteúdo é medida: à direita, e monoespaçado
+     no dígito. A primeira é o rótulo da linha (ano, mês, município). */
+  .hpv-tabela-serie th:not(:first-child),
+  .hpv-tabela-serie td:not(:first-child) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .hpv-tabela-serie tbody tr:last-child th,
+  .hpv-tabela-serie tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  /* Rolagem que some suavemente na borda inferior. */
+  .hpv-scroll-fade {
+    mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 28px), transparent 100%);
+  }
+
+  /*
+   * Esmaecimento nas DUAS bordas, para listas que se rola no meio.
+   *
+   * A versão de uma borda só serve para quem sempre começa do topo. No painel de
+   * módulos não é o caso: são vinte e quatro itens, a pessoa rola até o meio, e aí
+   * a borda de cima corta uma fileira ao meio com um talho reto — parece defeito,
+   * não continuação. Com as duas bordas, qualquer posição da rolagem lê como
+   * "tem mais aqui".
+   */
+  .hpv-scroll-fade-y {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 24px,
+      #000 calc(100% - 28px),
+      transparent 100%
+    );
+  }
+
+  /* Hachura para "Sem dados" no mapa — não depender só de cor (item 81). */
+  .no-data-hatch {
+    background-image: repeating-linear-gradient(
+      45deg,
+      transparent,
+      transparent 3px,
+      var(--hpv-border-strong) 3px,
+      var(--hpv-border-strong) 4px
+    );
+  }
+}
+
+/* Animações são discretas (item 89) e desligáveis. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Impressão de relatórios e Dossiês Oficiais: sem sidebar, sem drawers, sem chrome de UI. */
+@media print {
+  [data-print-hidden],
+  .nao-imprimir {
+    display: none !important;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 12mm 12mm 12mm 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Quando o dossiê executivo é impresso a partir do modal */
+  .dossie-modal-content {
+    position: static !important;
+    transform: none !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .dossie-documento-a4 {
+    display: block !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .dossie-quebra-pagina {
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .dossie-evitar-quebra {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}
+
+/*
+ * Leaflet — fora de qualquer `@layer` de propósito.
+ *
+ * O CSS do Leaflet não declara layer, e regra sem layer tem precedência sobre
+ * regra dentro de layer, não importa a ordem do import. Enquanto estes seletores
+ * viviam em `@layer components`, o `.leaflet-container { background: #ddd }`
+ * dele vencia e o mapa aparecia com fundo cinza claro no tema escuro.
+ */
+/* Tooltip do mapa — visual clínico moderno com backdrop blur e sombra suave. */
+.hpv-map-tooltip {
+  border: 1px solid var(--hpv-border-strong) !important;
+  background: color-mix(in oklab, var(--hpv-surface) 90%, transparent) !important;
+  color: var(--hpv-fg) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--hpv-shadow-raised) !important;
+  padding: 10px 14px !important;
+  font-family: var(--font-sans) !important;
+  font-size: 13px !important;
+  white-space: nowrap !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+}
+.hpv-map-tooltip::before {
+  border-top-color: var(--hpv-border-strong) !important;
+}
+.hpv-map-tooltip__title {
+  display: block;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--hpv-fg);
+  letter-spacing: -0.01em;
+}
+.hpv-map-tooltip__grid {
+  margin-top: 6px;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 3px 14px;
+}
+.hpv-map-tooltip__label {
+  color: var(--hpv-fg-secondary);
+  font-size: 12px;
+}
+.hpv-map-tooltip__value {
+  text-align: right;
+  font-weight: 700;
+  font-size: 12.5px;
+  color: var(--hpv-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * O retângulo que aparecia ao clicar num gráfico ou no mapa.
+ *
+ * O Recharts marca o `<svg>` com `tabindex="0"` e o Leaflet faz o mesmo com o
+ * contêiner, então clicar neles dá foco — e o navegador desenha o anel padrão
+ * dele, `auto 5px`, que ignora os tokens e sai quadrado por cima do desenho.
+ * Não era regra minha: era a folha de estilo do próprio navegador.
+ *
+ * Some no clique e continua no teclado: `:focus-visible` só casa quando o foco
+ * veio de navegação por teclado, então quem tabula ainda enxerga onde está
+ * (item 81). Apagar o foco por completo seria trocar um incômodo visual por um
+ * problema de acessibilidade.
+ *
+ * Fora de `@layer` porque o CSS do Leaflet também é — regra em layer perderia.
+ */
+.recharts-wrapper:focus,
+.recharts-surface:focus,
+.leaflet-container:focus,
+.leaflet-container *:focus {
+  outline: none;
+}
+
+.recharts-wrapper:focus-visible,
+.recharts-surface:focus-visible,
+.leaflet-container:focus-visible {
+  outline: 2px solid var(--hpv-ring);
+  outline-offset: 2px;
+}
+
+/* O mapa não deve criar um retângulo opaco ao redor da malha territorial. */
+.leaflet-container {
+  background: transparent;
+  font-family: var(--font-sans);
+  outline-offset: 2px;
+}
+.leaflet-bar {
+  border: 1px solid var(--hpv-border) !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  box-shadow: 0 4px 16px -2px rgba(19, 29, 43, 0.08) !important;
+}
+.leaflet-bar a {
+  background: var(--hpv-surface) !important;
+  color: var(--hpv-fg) !important;
+  border-bottom: 1px solid var(--hpv-border) !important;
+  width: 44px !important;
+  height: 44px !important;
+  line-height: 44px !important;
+  transition: all 0.15s ease !important;
+}
+/* Mobile first: 44 px no toque, compacto a partir de sm (640 px). */
+@media (min-width: 640px) {
+  .leaflet-bar a {
+    width: 32px !important;
+    height: 32px !important;
+    line-height: 32px !important;
+  }
+}
+.leaflet-bar a:hover {
+  background: var(--hpv-surface-alt) !important;
+  color: var(--hpv-primary) !important;
+}
+.leaflet-bar a:last-child {
+  border-bottom: none !important;
+}
+
+/* ---------------------------------------------------------------------------
+ * Indicador de carregamento (BoxLoader)
+ *
+ * Reprodução fiel do componente de referência, com dois detalhes que fazem
+ * toda a diferença e que faltavam na primeira versão:
+ *
+ *  - a face de trás recuada em 3×`--size`, que é o que projeta a sombra no
+ *    "chão" e dá profundidade ao conjunto.
+ *
+ * A referência ainda traz um `margin-top` negativo de 1,5×`--size`, e aqui ele
+ * **não** entra: serve para acertar o centro óptico em um container comum, mas
+ * o wrapper do `BoxLoader` centraliza a caixa de margem — com a margem, o
+ * desenho subia 33px acima do centro. Medido, não deduzido.
+ *
+ * Fora de `@layer` de propósito: a cadeia 3D depende de `transform-style:
+ * preserve-3d` em cada nível, e regra em layer perde para qualquer reset sem
+ * layer que zere `transform-style`.
+ * ------------------------------------------------------------------------ */
+
+/* ═══════════════════════════════════ cortina de entrada da landing ══ */
+/*
+ * A abertura da landing — o rolo de letras.
+ *
+ * Movimento MEDIDO quadro a quadro no preloader de esrbespoke.au e reconstruído
+ * com letras próprias: do original vieram só tempos e curvas. Todas as curvas
+ * ficaram abaixo de 0,7% de erro contra os quadros gravados.
+ *
+ *   rolo    cada letra sobe pela janela      expo.out    1180 ms · 50 ms entre letras
+ *   pausa   a marca parada, para ser lida                 ~510 ms
+ *   saída   a PÁGINA sobe por cima da cortina expo.inOut 1000 ms
+ *           a marca sobe 60vh, junto          expo.inOut 1000 ms
+ *
+ * ## Continua sendo CSS puro, e isso continua sendo o ponto
+ *
+ * Uma versão em estado de React esperava `document.fonts.ready` e, num
+ * carregamento infeliz, a promessa não resolvia — a cortina ficava para sempre
+ * e a página pública não abria. Aqui tudo começa e termina sozinho; o
+ * JavaScript só DESMONTA a cortina depois.
+ *
+ * E a falha agora é segura por construção, não só por tempo: a cortina fica
+ * ATRÁS da página (`z-index: -1`, ver `CortinaDeEntrada`). Se a animação da
+ * página não rodar por qualquer motivo, a página simplesmente está na frente.
+ *
+ * Os tempos da subida NÃO estão escritos aqui: chegam por `--hpv-rolo-sobe` e
+ * `--hpv-rolo-subida`, que `CortinaDeEntrada` põe na raiz da landing a partir
+ * das mesmas constantes que o título usa para esperar. Uma fonte só — antes
+ * eram dois números iguais em CSS e JS, mantidos por disciplina. Sem as
+ * variáveis a declaração fica inválida e nada anima: a página aparece, e a
+ * cortina, atrás dela, é desmontada pelo React.
+ *
+ * `linear()` segue a exponencial ponto a ponto; `cubic-bezier` erra o
+ * assentamento, que é a metade longa do rolo. Sem suporte, cai na aproximação.
+ */
+:root {
+  --hpv-rolo-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --hpv-rolo-expo-in-out: cubic-bezier(0.87, 0, 0.13, 1);
+}
+
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --hpv-rolo-expo-out: linear(
+      0,
+      0.1591,
+      0.2929,
+      0.4054,
+      0.5,
+      0.5796,
+      0.6464,
+      0.7027,
+      0.75,
+      0.7898,
+      0.8232,
+      0.8513,
+      0.875,
+      0.8949,
+      0.9116,
+      0.9257,
+      0.9375,
+      0.9474,
+      0.9558,
+      0.9628,
+      0.9688,
+      0.9737,
+      0.9779,
+      0.9814,
+      0.9844,
+      0.9869,
+      0.989,
+      0.9907,
+      0.9922,
+      0.9934,
+      0.9945,
+      0.9954,
+      0.9961,
+      0.9967,
+      0.9972,
+      0.9977,
+      0.998,
+      0.9984,
+      0.9986,
+      0.9988,
+      1
+    );
+    --hpv-rolo-expo-in-out: linear(
+      0,
+      0.0007,
+      0.001,
+      0.0014,
+      0.002,
+      0.0028,
+      0.0039,
+      0.0055,
+      0.0078,
+      0.011,
+      0.0156,
+      0.0221,
+      0.0312,
+      0.0442,
+      0.0625,
+      0.0884,
+      0.125,
+      0.1768,
+      0.25,
+      0.3536,
+      0.5,
+      0.6464,
+      0.75,
+      0.8232,
+      0.875,
+      0.9116,
+      0.9375,
+      0.9558,
+      0.9688,
+      0.9779,
+      0.9844,
+      0.989,
+      0.9922,
+      0.9945,
+      0.9961,
+      0.9972,
+      0.998,
+      0.9986,
+      0.999,
+      0.9993,
+      1
+    );
+  }
+}
+
+/*
+ * A letra existe duas vezes: em y=0 e em y=106, numa janela de 100 unidades
+ * (`overflow: hidden` do svg). O grupo vai de +170 a −106 — a primeira cópia
+ * atravessa a janela e a segunda assenta. Unidades do SVG: `px` num elemento
+ * SVG é unidade do viewBox.
+ */
+@keyframes hpv-rolo-letra {
+  from {
+    transform: translateY(170px);
+  }
+  to {
+    transform: translateY(-106px);
+  }
+}
+
+.hpv-rolo-letra {
+  animation: hpv-rolo-letra 1.18s var(--hpv-rolo-expo-out) both;
+}
+.hpv-rolo-letra:nth-child(1) {
+  animation-delay: 0.12s;
+}
+.hpv-rolo-letra:nth-child(2) {
+  animation-delay: 0.17s;
+}
+.hpv-rolo-letra:nth-child(3) {
+  animation-delay: 0.22s;
+}
+
+/*
+ * Os rótulos das bordas: corpo pequeno, caixa-alta espaçada, branco a 72%.
+ * Sans, e não a Didone — a serifa fica de 18px para cima (`tokens.css`).
+ *
+ * Cada linha rola por uma janela própria, como as letras, e entra depois que o
+ * rolo principal começou: `--i` é a posição na fila de leitura.
+ */
+.hpv-rolo-rotulos {
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.72);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes hpv-rolo-linha {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Sem `display` aqui, de propósito: regra fora de `@layer` vence qualquer
+   utilitário do Tailwind, e um `display: block` apagava o `hidden md:block` que
+   tira o rótulo do meio no celular — ele aparecia duas vezes. Quem decide é a
+   classe no componente. */
+.hpv-rolo-linha {
+  overflow: hidden;
+}
+
+.hpv-rolo-linha > span {
+  display: block;
+  animation: hpv-rolo-linha 0.9s var(--hpv-rolo-expo-out) calc(0.3s + var(--i, 0) * 70ms) both;
+}
+
+/* A marca sobe 60% do caminho da página: parece ficar para trás e ser engolida. */
+@keyframes hpv-rolo-marca {
+  to {
+    transform: translateY(-60vh);
+  }
+}
+
+.hpv-rolo-marca {
+  animation: hpv-rolo-marca var(--hpv-rolo-subida) var(--hpv-rolo-expo-in-out) var(--hpv-rolo-sobe)
+    both;
+}
+
+/*
+ * A cortina NÃO tem animação de saída. Já teve uma de `visibility`, e o trace
+ * a mostrou como a única animação da abertura fora da GPU
+ * (`compositeFailed`, `unsupportedProperties: visibility`). Ela sobrava: ao fim
+ * da subida a cortina está atrás da página, e o React a desmonta logo depois.
+ */
+
+/*
+ * A página começa uma tela abaixo e sobe por cima da cortina.
+ *
+ * `backwards`, e NUNCA `both` ou `forwards`: terminada a animação, nenhum
+ * `transform` pode ficar na raiz da landing. Um residual — mesmo
+ * `translateY(0)` — faria dela o bloco de contenção de todo `position: fixed`
+ * lá dentro, e a pílula de navegação deixaria de acompanhar a janela ao rolar.
+ */
+@keyframes hpv-rolo-pagina {
+  from {
+    transform: translateY(100vh);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.hpv-rolo-pagina {
+  animation: hpv-rolo-pagina var(--hpv-rolo-subida) var(--hpv-rolo-expo-in-out) var(--hpv-rolo-sobe)
+    backwards;
+}
+
+/* A cortina sobe sozinha aos 1,6 s e a barra enche no mesmo tempo — regras
+   conferidas contra o CSS do `dist`, de onde vieram. */
+@keyframes hpv-cortina-sobe {
+  to {
+    visibility: hidden;
+    transform: translateY(-100%);
+  }
+}
+
+.hpv-cortina {
+  animation: 0.62s cubic-bezier(0.76, 0, 0.24, 1) 1.6s forwards hpv-cortina-sobe;
+}
+
+@keyframes hpv-cortina-barra {
+  0% {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.hpv-cortina-barra {
+  transform-origin: 0;
+  animation: 1.6s linear forwards hpv-cortina-barra;
+}
+
+/* Sem movimento, não há rolo nem subida: o gesto É o deslocamento. A página
+   aparece direto, e a cortina nem pinta. */
+@media (prefers-reduced-motion: reduce) {
+  .hpv-cortina {
+    display: none;
+  }
+  .hpv-rolo-pagina,
+  .hpv-rolo-letra,
+  .hpv-rolo-marca,
+  .hpv-rolo-linha > span {
+    animation: none;
+  }
+}
+
+/* ════════════════════════════════ barra de progresso indeterminada ══ */
+/*
+ * Usada no topo do cartão de verificação de dispositivo, enquanto se espera o
+ * servidor. Indeterminada de propósito: não existe percentual real a mostrar,
+ * e uma barra que avança até 90% e para diz uma coisa que ninguém mediu.
+ */
+@keyframes hpv-progresso-indeterminado {
+  0% {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(320%);
+  }
+}
+
+.hpv-progresso {
+  position: relative;
+  overflow: hidden;
+  background: var(--hpv-accent-soft);
+}
+
+.hpv-progresso::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 32%;
+  border-radius: 9999px;
+  background: linear-gradient(to right, transparent, var(--hpv-primary), transparent);
+  animation: hpv-progresso-indeterminado 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hpv-progresso::after {
+    width: 100%;
+    opacity: 0.5;
+    background: var(--hpv-primary);
+    animation: none;
+  }
+}
+
+/* ═══════════════════════════════════════ o orbe de trabalho do Assistente ══ */
+/*
+ * O que `ThinkingOrb` desenha enquanto a resposta não chega.
+ *
+ * Os tokens `--hpv-orb-*` já viviam em `tokens.css`, mas ESTE bloco tinha
+ * desaparecido do arquivo — e sem ele o componente montava quatro `<span>` sem
+ * nenhum estilo: nem esfera, nem giro, nem anel. A pílula continuava dizendo
+ * "Pensando…" ao lado de um vazio de 20px. As regras abaixo foram recuperadas
+ * do build de 18/08 em `deploy/public/` e reescritas por extenso.
+ *
+ * ## Pensar e pesquisar são movimentos diferentes
+ *
+ * Pensar é movimento FECHADO: duas massas de luz girando dentro da esfera, em
+ * sentidos opostos e em períodos primos entre si (5,5s e 8,5s), mais a
+ * respiração do corpo inteiro. Nada sai do recorte.
+ *
+ * Pesquisar é movimento que SAI: uma varredura cônica rápida por dentro e dois
+ * anéis que se expandem para fora e apagam. É por sair do corpo que ele lê como
+ * "varrendo a base" e não como "processando".
+ *
+ * Só `transform` e `opacity` entram em laço — o orbe aparece justamente quando
+ * a aplicação está ocupada, e um reflow por quadro atrasaria o trabalho que ele
+ * está cobrindo.
+ */
+.hpv-orb {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: 9999px;
+}
+
+.hpv-orb__esfera {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 32% 28%,
+    var(--hpv-orb-brilho) 0%,
+    var(--hpv-orb-nucleo) 46%,
+    var(--hpv-orb-fundo) 100%
+  );
+  /* O fio interno branco é o especular; o halo externo dá o volume. */
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    0 0 12px -2px var(--hpv-orb-halo);
+}
+
+/*
+ * As massas são maiores que a esfera (170%) e ancoradas fora dela (-35%): é o
+ * `overflow: hidden` do pai que as recorta, e é o excesso que faz a luz varrer
+ * a borda em vez de orbitar um centro visível.
+ */
+.hpv-orb__massa {
+  position: absolute;
+  top: -35%;
+  left: -35%;
+  width: 170%;
+  height: 170%;
+  border-radius: 9999px;
+  opacity: 0.55;
+  background: radial-gradient(circle at 50% 50%, var(--hpv-orb-brilho) 0%, transparent 62%);
+  animation: hpv-orb-gira 5.5s linear infinite;
+}
+
+.hpv-orb__massa--b {
+  opacity: 0.75;
+  background: radial-gradient(circle at 50% 50%, var(--hpv-orb-nucleo) 0%, transparent 58%);
+  animation: hpv-orb-gira 8.5s linear infinite reverse;
+}
+
+.hpv-orb__varredura {
+  position: absolute;
+  inset: -1px;
+  border-radius: 9999px;
+  opacity: 0.85;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    var(--hpv-orb-brilho) 28deg,
+    transparent 62deg
+  );
+  animation: hpv-orb-gira 1.15s linear infinite;
+}
+
+.hpv-orb__anel {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--hpv-orb-nucleo);
+  border-radius: 9999px;
+  animation: hpv-orb-onda 1.9s ease-out infinite;
+}
+
+/* Metade do ciclo de atraso: dois anéis em fase oposta leem como cadência. */
+.hpv-orb__anel--b {
+  animation-delay: 0.95s;
+}
+
+.hpv-orb--respira .hpv-orb__esfera {
+  animation: hpv-orb-respira 3.4s ease-in-out infinite;
+}
+
+@keyframes hpv-orb-respira {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.055);
+  }
+}
+
+@keyframes hpv-orb-gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes hpv-orb-onda {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+/*
+ * Com movimento reduzido sobra a esfera parada — que ainda é um indicador de
+ * atividade ao lado do texto "Pensando…", e o texto é quem carrega a
+ * informação. Os anéis somem em vez de congelar: um anel de expansão parado no
+ * meio do curso lê como falha de renderização.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .hpv-orb__massa,
+  .hpv-orb__varredura,
+  .hpv-orb--respira .hpv-orb__esfera {
+    animation: none !important;
+  }
+
+  .hpv-orb__anel {
+    display: none;
+  }
+}
+
+/* ══════════════════════════════════════════ carregamento: o organismo ══ */
+/*
+ * O ciclo inteiro dura 3,2s e é o mesmo para todas as camadas — é isso que
+ * evita o salto no reinício. Cada camada entra num ponto diferente do ciclo
+ * (respiração, varredura, pontos, glow) por ATRASO NEGATIVO, e não por
+ * duração diferente: durações desiguais batem em fase só de tempos em tempos,
+ * e o encontro periódico é justamente o que o olho registra como repetição.
+ *
+ * Tudo aqui anima `transform`, `opacity` ou `stroke-dashoffset`. Nenhuma
+ * propriedade de layout entra em laço: este componente aparece quando a
+ * aplicação está mais ocupada, e um reflow por quadro atrasaria exatamente o
+ * trabalho que ele cobre.
+ */
+.hpv-carga {
+  --ciclo-carga: 3.2s;
+}
+
+.hpv-carga-tela {
+  background: radial-gradient(
+    120% 90% at 50% 45%,
+    color-mix(in oklab, var(--hpv-surface) 88%, transparent) 0%,
+    var(--hpv-bg) 72%
+  );
+}
+
+/* ── organismo: respira e flutua, nunca gira ─────────────────────────────── */
+.hpv-organismo {
+  animation: hpv-respirar var(--ciclo-carga) ease-in-out infinite;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+@keyframes hpv-respirar {
+  0%,
+  100% {
+    transform: scale(0.96) rotate(-1.5deg) translateY(0);
+  }
+  50% {
+    transform: scale(1.02) rotate(1.5deg) translateY(-2%);
+  }
+}
+
+/* ── flagelos: onda individual, fora de fase ─────────────────────────────── */
+.hpv-flagelo {
+  animation: hpv-ondular calc(var(--ciclo-carga) * 1.4) ease-in-out infinite;
+  /* A onda nasce onde o flagelo encosta no corpo — a ponta livre é que
+     descreve o arco maior, como num organismo de verdade. */
+  transform-origin: 100% 50%;
+  transform-box: fill-box;
+}
+.hpv-flagelo:nth-child(2) {
+  animation-delay: calc(var(--ciclo-carga) * -0.45);
+}
+.hpv-flagelo:nth-child(3) {
+  animation-delay: calc(var(--ciclo-carga) * -0.85);
+}
+
+@keyframes hpv-ondular {
+  0%,
+  100% {
+    transform: rotate(-2.5deg) translateX(0);
+  }
+  50% {
+    transform: rotate(2.5deg) translateX(1.5%);
+  }
+}
+
+/* ── anel: um segmento de luz percorre o traço, o anel não gira ──────────── */
+.hpv-anel {
+  stroke-dasharray: 60 780;
+  animation: hpv-varrer calc(var(--ciclo-carga) * 1.75) linear infinite;
+  opacity: 0.9;
+}
+
+@keyframes hpv-varrer {
+  from {
+    stroke-dashoffset: 840;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.hpv-arco {
+  opacity: 0.75;
+  animation: hpv-arco-pulsar var(--ciclo-carga) ease-in-out infinite;
+  animation-delay: calc(var(--ciclo-carga) * -0.5);
+}
+
+@keyframes hpv-arco-pulsar {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+/* ── pontos: acendem em sequência ao longo da trilha ─────────────────────── */
+.hpv-ponto {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: hpv-ponto-acender calc(var(--ciclo-carga) * 1.4) ease-in-out infinite;
+}
+
+@keyframes hpv-ponto-acender {
+  0%,
+  55%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.85);
+  }
+  22% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+/* ── glow: respira junto do organismo, meio ciclo à frente ───────────────── */
+.hpv-carga-glow {
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in oklab, var(--hpv-logo-cell) 55%, transparent) 0%,
+    transparent 62%
+  );
+  animation: hpv-glow-respirar var(--ciclo-carga) ease-in-out infinite;
+  animation-delay: calc(var(--ciclo-carga) * -0.25);
+  will-change: opacity;
+}
+
+@keyframes hpv-glow-respirar {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* ── partículas: deriva lenta, profundidade ──────────────────────────────── */
+.hpv-particula {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--hpv-logo-dots);
+  opacity: 0.3;
+  animation-name: hpv-derivar;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes hpv-derivar {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.16;
+  }
+  50% {
+    transform: translate3d(6px, -12px, 0);
+    opacity: 0.42;
+  }
+}
+
+/*
+ * Movimento reduzido: o loader continua legível, e continua dizendo que algo
+ * está acontecendo — o que sai é o movimento contínuo, não a informação. Os
+ * pontos seguem acendendo, porque são a única camada que comunica progresso e
+ * apagá-los deixaria uma imagem parada no lugar de um estado de espera.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .hpv-organismo,
+  .hpv-flagelo,
+  .hpv-anel,
+  .hpv-arco,
+  .hpv-carga-glow {
+    animation: none;
+  }
+  .hpv-organismo {
+    transform: none;
+  }
+  .hpv-carga-glow {
+    opacity: 0.3;
+  }
+  .hpv-particulas {
+    display: none;
+  }
+  .hpv-ponto {
+    animation-duration: calc(var(--ciclo-carga) * 2.4);
+  }
+}
+
+/*
+ * A troca de tema (ver `utils/transicaoDeTema.ts`).
+ *
+ * O navegador anima os dois retratos — o antigo e o novo — com um cross-fade
+ * por padrão. Aqui isso atrapalha: os dois esmaecendo ao mesmo tempo lavam a
+ * tela num cinza no meio do caminho, e o círculo que abre o tema novo fica
+ * competindo com uma dissolvida que ninguém pediu.
+ *
+ * Desligando as duas animações, o retrato ANTIGO fica parado embaixo e o NOVO
+ * entra recortado pelo círculo que o JavaScript anima. É uma folha sendo
+ * descoberta, e não duas se apagando.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* Troca lateral da Nira (`animarTransicaoLateral`): a tela inteira desliza.
+   Na saída, a antiga (a Nira) fica por cima e vai para a direita.
+
+   Entre as outras rotas não há transição: o esmaecer de 300ms que existia
+   congelava a tela a cada clique e piscava junto com a entrada dos cartões. */
+html[data-transicao-lateral='sair']::view-transition-old(root) {
+  z-index: 3;
+}
+
+/*
+ * Troca de etapa no acesso (entrar ↔ criar conta ↔ recuperar ↔ código).
+ *
+ * A `key` do React remonta o bloco a cada etapa, e antes ele aparecia seco, no
+ * mesmo lugar — a troca parecia um piscar. Uma entrada curta de baixo para cima,
+ * só da etapa nova e sem saída, dá a leitura de "outro formulário" sem segurar
+ * o clique. Respeita quem pediu menos movimento no sistema.
+ */
+.hpv-entrada-formulario {
+  animation: hpv-entrada-formulario 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes hpv-entrada-formulario {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hpv-entrada-formulario {
+    animation: none;
+  }
+}
+
+/* Celular: nenhum texto abaixo de 12 px (os rótulos de 10 e 11 px ficam legíveis). */
+@media (max-width: 639px) {
+  [class*='text-[10px]'],
+  [class*='text-[11px]'] {
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+}
+
+/* Toque mais ágil: sem atraso de duplo toque e sem o clarão cinza do navegador. */
+button,
+a,
+[role='button'],
+[role='menuitem'],
+label,
+summary {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Aviso de alerta (toast próprio): no celular mostra só o essencial; a central de alertas tem o detalhe. */
+@media (max-width: 639px) {
+  .hpv-aviso-de-alerta dl > div:nth-last-child(-n + 2) {
+    display: none;
+  }
+}
+
+/*
+ * Listas longas: o navegador pula a pintura (e as animações) do que está fora da tela. Cada item
+ * reserva uma altura estimada para a barra de rolagem não pular. É o que mantém /alertas fluida.
+ */
+.hpv-lista-longa > li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 190px;
+}

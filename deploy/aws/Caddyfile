@@ -1,0 +1,6 @@
+# HTTPS automático (Let's Encrypt) na frente da API.
+# DOMINIO vem do .env, por exemplo 3-91-20-10.sslip.io (o IP do servidor com traços).
+{$DOMINIO} {
+	encode zstd gzip
+	reverse_proxy api:7860
+}

@@ -1,0 +1,40 @@
+cff-version: 1.2.0
+message: "Se você usar o HPVISION, cite-o com os dados abaixo."
+title: "HPVISION: monitoramento da cobertura vacinal contra o HPV nos municípios brasileiros"
+type: software
+authors:
+  - given-names: "Alicya Alecrim"
+    name-particle: "da"
+    family-names: "Silva"
+    affiliation: "Ciência da Computação, Universidade de Franca (Unifran)"
+  - given-names: "Caleandra dos Santos"
+    family-names: "Coelho"
+    affiliation: "Ciência da Computação, Universidade de Franca (Unifran)"
+  - given-names: "Éder Junior de Matos"
+    family-names: "Silva"
+    affiliation: "Ciência da Computação, Universidade de Franca (Unifran)"
+  - given-names: "Pedro Vitor Santos"
+    family-names: "Melo"
+    affiliation: "Ciência da Computação, Universidade de Franca (Unifran)"
+version: 1.0.0
+date-released: "2026-12-01"
+license: MIT
+repository-code: "https://github.com/PedroVitorSM/hpvision-pesquisa"
+url: "https://hpvision.vercel.app"
+keywords:
+  - HPV
+  - vacinação
+  - cobertura vacinal
+  - saúde pública
+  - SUS
+  - DATASUS
+  - Brasil
+abstract: >-
+  HPVISION é uma plataforma web aberta para acompanhar a cobertura vacinal
+  contra o HPV nos municípios brasileiros, de 2014 a 2026 (2026 até
+  setembro). A partir de dados
+  públicos (SI-PNI/RNDS no OpenDataSUS, TabNet/DATASUS, IBGE e CNES), mostra
+  onde a cobertura está, onde está caindo, quantas pessoas de 9 a 14 anos
+  faltam vacinar, a classificação de risco de cada município e previsões de
+  cobertura. O repositório traz o código da plataforma, o ETL que monta o
+  banco analítico, o modelo de previsão e o registro das decisões do projeto.

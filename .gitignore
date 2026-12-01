@@ -1,0 +1,94 @@
+node_modules
+dist
+dist-ssr
+*.local
+
+# Segredos, só na RAIZ. `.env.example` é rastreado (é a documentação das
+# variáveis); o `.env` de verdade nunca — ele carrega JWT_SECRET e a chave da
+# Resend. A barra inicial importa: sem ela o padrão também pegaria
+# `frontend/.env.development` e `frontend/.env.production`, que são config do
+# build, não têm segredo, e precisam continuar versionados.
+/.env
+/.env.local
+# `.env.com-resend` carrega os MESMOS segredos do `.env` (POSTGRES_PASSWORD,
+# JWT_SECRET, ANTHROPIC_API_KEY, RESEND_API_KEY). O nome nao casa com nenhum
+# padrao acima, entao precisa da linha propria — sem ela, o primeiro
+# `git add .` comita as chaves de producao.
+/.env.com-resend
+# Copia dos segredos REAIS da VPS, guardada so para consulta. O `docker
+# compose` local nao a le (o nome nao e `.env`), entao dev usa os padroes
+# de desenvolvimento do compose em vez das chaves de producao.
+/.env.producao
+# O `.env` do servidor da AWS (decisão 017): GITHUB_TOKEN e JWT_SECRET.
+/deploy/aws/.env
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Pacote de publicação
+hpvision-hostinger.zip
+
+# Skills instalados por ferramenta (npx skills add) — tooling, não código do
+# projeto. `.claude/skills` são symlinks para cá.
+.agents/
+.claude/skills/
+
+# Impeccable: config é rastreado, estado de sessão não
+**/.impeccable/live/sessions/
+**/.impeccable/live/roots.json
+**/.impeccable/live/inject-journal.json
+**/.impeccable/config.local.json
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+# Compilado do backend (a imagem Docker compila dentro dela)
+backend/dist/
+
+# Saida gerada pelo Graphify (analise de grafo do codigo). Artefato, ~3.6MB,
+# regeravel — nao e codigo do projeto.
+frontend/graphify-out/
+
+# Artefatos do ETL. Regeneraveis, e grandes demais para o git:
+# `data/bruto/` sao os extratos mensais do microdado do PNI (3,7 MB por mes),
+# e `reconstruido.sqlite` e a saida de `build_cobertura.py`.
+/data/bruto/
+/data/processed/reconstruido.sqlite
+
+# Saida do bug-hunter (triagem e relatorio de analise). Artefato de ferramenta,
+# regeravel — foi de proposito que ele ficou fora do pacote entregue em 08/09.
+.bug-hunter/
+# Bytecode do Python do ETL.
+__pycache__/
+
+# Banco de trabalho do ETL: derivado, grande, e refeito a cada execucao.
+/data/tmp/
+
+# --- Push para equipe (2026-11-14) ---
+# Bancos e dados brutos: GB, passam do limite de 100 MB do GitHub. Vão por Release.
+/data/processed/
+/data/bruto/
+/data/tmp/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+backups/
+# Chaves de assinatura e pacotes de app (o app Android saiu: decisão 020)
+*.jks
+*.keystore
+*.apk
+*.aab
+# Arquivos mortos / saídas geradas
+HPVISION-arquivo/
+graphify-out/
+**/graphify-out/
+frontend/landing/dist-base-*/
+.claude/
+# Build da Vercel (decisão 016): saídas de backend/scripts/embutir-para-vercel.mjs
+backend/public/
+frontend/landing/dist-vercel/
+.vercel/

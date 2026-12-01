@@ -1,0 +1,49 @@
+{
+ "titulo": "Termos de uso",
+ "cabecalho": [
+  "Documento em vigor desde 7 de novembro de 2026",
+  "As condições para usar o HPVISION, o que a plataforma entrega hoje e o que ela explicitamente não entrega."
+ ],
+ "secoes": [
+  {
+   "id": "secao-1",
+   "titulo": "1. Quem opera a plataforma"
+  },
+  {
+   "id": "secao-2",
+   "titulo": "2. O que a plataforma é"
+  },
+  {
+   "id": "secao-3",
+   "titulo": "3. Limites do que a plataforma entrega"
+  },
+  {
+   "id": "secao-4",
+   "titulo": "4. Acesso e contas"
+  },
+  {
+   "id": "secao-5",
+   "titulo": "5. Uso aceitável"
+  },
+  {
+   "id": "secao-6",
+   "titulo": "6. Assistente com inteligência artificial"
+  },
+  {
+   "id": "secao-7",
+   "titulo": "7. Disponibilidade e mudanças"
+  },
+  {
+   "id": "secao-8",
+   "titulo": "8. Limitação de responsabilidade"
+  },
+  {
+   "id": "secao-9",
+   "titulo": "9. Lei aplicável e foro"
+  }
+ ],
+ "html": "<section id=\"secao-1\"><h2>1. Quem opera a plataforma</h2><p>O HPVISION é operado por <mark class=\"preencher\">[a preencher: razão social, CNPJ e endereço]</mark>, a quem este documento se refere como “operadora”. Contato para assuntos deste termo: <mark class=\"preencher\">[a preencher: e-mail de contato]</mark>.</p></section><section id=\"secao-2\"><h2>2. O que a plataforma é</h2><p>O HPVISION é uma ferramenta de leitura e interpretação de indicadores de cobertura vacinal contra o HPV, destinada a equipes de gestão em saúde pública. Ela organiza cobertura observada, valor de referência, classificação de risco territorial e projeção num mesmo painel, para apoiar decisão sobre onde atuar.</p><p>A plataforma é instrumento de apoio à decisão. Ela não substitui julgamento técnico, protocolo sanitário, nem determinação de autoridade de saúde.</p></section><section id=\"secao-3\"><h2>3. Limites do que a plataforma entrega</h2><p>Para que ninguém tome a plataforma por mais do que ela é:</p><ul><li>Os números de cobertura vêm de bases públicas oficiais (SI-PNI e RNDS do Ministério da Saúde, CNES, IBGE) e dependem da qualidade e da data de atualização dessas bases. Cada tela indica a fonte e o período.</li><li>Projeções, tendências e a classificação de risco territorial são <strong>estimativas de apoio</strong>. O modelo preditivo ainda não tem métricas de desempenho publicadas e os critérios de risco são regra provisória, sem validação científica concluída.</li><li>Falhas de registro, subnotificação e atraso de envio nas bases de origem podem alterar o resultado.</li></ul><p>Nenhuma decisão clínica, sanitária ou de alocação de recurso deve se apoiar apenas nesses indicadores: confira sempre com a fonte oficial e com a equipe técnica.</p></section><section id=\"secao-4\"><h2>4. Acesso e contas</h2><p>O acesso é nominal e limitado. A plataforma opera com quatro perfis — visualizador, analista, pesquisador e administrador — e cada perfil admite <strong>um único responsável</strong>. Quando um perfil ganha responsável, ele deixa de ser oferecido no cadastro; quando todos têm responsável, o cadastro público se encerra e novos acessos passam a depender da administração.</p><p>O perfil de administrador não é obtido por cadastro público em nenhuma hipótese: ele é concedido por outro administrador.</p><p>A criação de conta exige confirmação de titularidade do e-mail informado, por código de uso único. Você é responsável por manter sua senha em sigilo e por toda atividade realizada com seu acesso. Comunique imediatamente à operadora qualquer uso não autorizado.</p></section><section id=\"secao-5\"><h2>5. Uso aceitável</h2><p>Ao usar a plataforma, você concorda em não:</p><ul><li>Compartilhar suas credenciais ou permitir que terceiros usem seu acesso;</li><li>Tentar obter acesso a perfis, dados ou funções além dos que seu perfil autoriza;</li><li>Extrair conteúdo de forma automatizada em volume ou frequência que degrade o serviço;</li><li>Apresentar projeções e classificações de risco como dado observado, em publicação, relatório ou comunicação oficial.</li></ul></section><section id=\"secao-6\"><h2>6. Assistente com inteligência artificial</h2><p>A plataforma inclui um assistente que gera respostas por modelo de linguagem. Respostas geradas <strong>podem conter erros</strong> e devem ser conferidas antes de embasar qualquer decisão. O assistente responde a partir do que você escreve, dos anexos e do recorte de tela que acompanham a pergunta.</p><p>O conteúdo das conversas é armazenado para que você recupere seu histórico, e é tratado conforme a <a href=\"/privacidade\">política de privacidade</a>.</p></section><section id=\"secao-7\"><h2>7. Disponibilidade e mudanças</h2><p>A plataforma é oferecida no estado em que se encontra. A operadora não garante disponibilidade ininterrupta e pode alterar, suspender ou encerrar funcionalidades, buscando avisar com antecedência razoável quando a mudança afetar o uso corrente.</p><p>Alterações destes termos passam a valer na data de vigência indicada no topo desta página. O uso continuado após essa data significa concordância com a versão vigente.</p></section><section id=\"secao-8\"><h2>8. Limitação de responsabilidade</h2><p>Na máxima extensão permitida pela legislação aplicável, a operadora não responde por danos decorrentes de decisões tomadas com base em conteúdo da plataforma, especialmente as projeções e classificações descritas na seção 3.</p></section><section id=\"secao-9\"><h2>9. Lei aplicável e foro</h2><p>Estes termos são regidos pela legislação brasileira. Fica eleito o foro de <mark class=\"preencher\">[a preencher: comarca]</mark> para dirimir controvérsias, com renúncia a qualquer outro, por mais privilegiado que seja.</p></section>",
+ "links": [
+  "/privacidade"
+ ]
+}

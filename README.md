@@ -127,7 +127,3 @@ DOI do Zenodo:
 - Pedro Vitor Santos Melo
 
 Ciência da Computação, Universidade de Franca (Unifran)
-
-## Contribuições
-
-- **Murilo Rodrigues da Silva**: código original da plataforma.

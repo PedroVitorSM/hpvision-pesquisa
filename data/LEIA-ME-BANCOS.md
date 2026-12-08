@@ -4,7 +4,7 @@ O banco analítico (`hpvision.sqlite`, 576 MB) passa do limite do GitHub e **nã
 está no git**. Ele está publicado compactado (gzip, 126 MB) no **Zenodo**, com
 DOI próprio e licença CC BY 4.0:
 
-- **Banco de dados:** (DOI depois do envio ao Zenodo)
+- **Banco de dados:** [10.5281/zenodo.24983850](https://doi.org/10.5281/zenodo.24983850) (sempre a versão mais recente; a 1.0.0 é [10.5281/zenodo.24983851](https://doi.org/10.5281/zenodo.24983851))
 
 Restaurar:
 

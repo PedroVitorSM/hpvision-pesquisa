@@ -117,7 +117,7 @@ Use o botão **"Cite this repository"** no GitHub (ele lê o `CITATION.cff`) ou 
 DOI do Zenodo:
 
 - **Software:** [10.5281/zenodo.24983024](https://doi.org/10.5281/zenodo.24983024) (sempre a versão mais recente; a v1.0.0 é [10.5281/zenodo.24983025](https://doi.org/10.5281/zenodo.24983025))
-- **Banco de dados:** (DOI depois do envio ao Zenodo)
+- **Banco de dados:** [10.5281/zenodo.24983850](https://doi.org/10.5281/zenodo.24983850) (sempre a versão mais recente; a 1.0.0 é [10.5281/zenodo.24983851](https://doi.org/10.5281/zenodo.24983851))
 
 ## Autores
 

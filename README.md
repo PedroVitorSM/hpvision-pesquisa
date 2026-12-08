@@ -1,5 +1,7 @@
 # HPVISION
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24983024.svg)](https://doi.org/10.5281/zenodo.24983024)
+
 **Monitoramento da cobertura vacinal contra o HPV nos municípios brasileiros.**
 
 HPVISION é uma plataforma web aberta que mostra, para cada município do Brasil e
@@ -114,7 +116,7 @@ precisam de um Postgres no ar (`DATABASE_URL`).
 Use o botão **"Cite this repository"** no GitHub (ele lê o `CITATION.cff`) ou o
 DOI do Zenodo:
 
-- **Software:** (DOI depois da v1.0.0)
+- **Software:** [10.5281/zenodo.24983024](https://doi.org/10.5281/zenodo.24983024) (sempre a versão mais recente; a v1.0.0 é [10.5281/zenodo.24983025](https://doi.org/10.5281/zenodo.24983025))
 - **Banco de dados:** (DOI depois do envio ao Zenodo)
 
 ## Autores

@@ -18,6 +18,7 @@ authors:
     affiliation: "Ciência da Computação, Universidade de Franca (Unifran)"
 version: 1.0.0
 date-released: 2026-12-08
+doi: 10.5281/zenodo.24983024
 license: MIT
 repository-code: "https://github.com/PedroVitorSM/hpvision-pesquisa"
 url: "https://hpvision.vercel.app"

@@ -17,7 +17,7 @@ authors:
     family-names: "Melo"
     affiliation: "Ciência da Computação, Universidade de Franca (Unifran)"
 version: 1.0.0
-date-released: "2026-12-01"
+date-released: 2026-12-08
 license: MIT
 repository-code: "https://github.com/PedroVitorSM/hpvision-pesquisa"
 url: "https://hpvision.vercel.app"
